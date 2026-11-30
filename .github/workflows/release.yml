@@ -54,7 +54,7 @@ jobs:
         uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - if: steps.ver.outputs.skip != 'true'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '8.10.2' }
 
       - if: steps.ver.outputs.skip != 'true'
