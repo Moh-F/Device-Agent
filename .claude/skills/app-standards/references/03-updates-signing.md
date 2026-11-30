@@ -45,11 +45,13 @@ App fetches `https://github.com/<owner>/<repo>/releases/latest/download/latest.j
 SemVer in pubspec, build number monotonic (CI can use `github.run_number` offset). Tag = `v` + version. Changelog per release in ar/en/de.
 
 ## Release flow (verified end to end)
-1. Owner creates the key and the 4 secrets once.
-2. Owner pushes a tag from their PC: `git tag v1.0.0 && git push origin v1.0.0` (may need browser login the first time).
-3. CI builds the signed APK, verifies it with apksigner, writes `latest.json` (build = `github.run_number`) and creates a DRAFT release.
-4. **Owner must press "Publish release"**. Drafts are invisible to the updater: `releases/latest/download/latest.json` returns 404 until published. This was the #1 cause of "updater finds nothing".
-5. Before testing the updater, open that URL in a browser; it must download JSON with the new `build`.
-6. To test an update: push a new tag (`v1.0.1`), publish, then restart the app. Version name comes from the tag, versionCode from `run_number` (per workflow, starts at 1). If an app was previously released by another scheme, start `run_number` offset (e.g. `run_number + 100`) so versionCode never goes down.
-7. Android needs "install unknown apps" allowed once for the app (Fire TV: Settings > My Fire TV > Developer options).
-8. Repo must be PUBLIC for tokenless updates.
+Fully automatic: the owner does not push tags or press "Publish release".
+1. Owner creates the key and the 4 secrets once (the only manual step).
+2. Claude raises `VERSION_NAME` (gradle.properties / pubspec) and the release notes in the PR, and merges it once CI is green.
+3. The merge into `main` runs `release.yml`: tests, signed APK verified with apksigner, `latest.json` (build = `github.run_number`), and a PUBLISHED release `vX.Y.Z` marked latest. A version that already has a release is skipped.
+4. The tag ruleset must NOT block tag creation (`docs/ruleset-tags.json` protects update/deletion only), otherwise the workflow cannot create `vX.Y.Z`.
+5. Fallbacks: a tag pushed by hand still builds (draft), and `gh workflow run release.yml -f tag=vX.Y.Z` rebuilds an existing release. Drafts are invisible to the updater (`releases/latest/download/latest.json` returns 404 until published).
+6. Before testing the updater, open that URL in a browser; it must download JSON with the new `build`.
+7. To test an update: merge a PR that raises the version, wait for the Release run, then restart the app. Version name comes from the tag, versionCode from `run_number` (per workflow, starts at 1). If an app was previously released by another scheme, start `run_number` offset (e.g. `run_number + 100`) so versionCode never goes down.
+8. Android needs "install unknown apps" allowed once for the app (Fire TV: Settings > My Fire TV > Developer options).
+9. Repo must be PUBLIC for tokenless updates.

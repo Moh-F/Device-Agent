@@ -16,7 +16,7 @@ Also read `references/07-working-agreement.md` first: it defines who does what a
 3. **Copy templates** from `templates/` into the project and adapt names. Never rewrite them from scratch unless a platform needs it.
 4. **Implement the baseline** (checklist below), each item following its reference file.
 5. **Protect the repo.** Prefer the owner's template repo `Moh-F/App-Template` (files + rulesets come with it) and give the owner the one-line `scripts/protect-repo.ps1` command; otherwise apply `references/08-repo-protection.md` by copying `templates/repo-protection/`.
-6. **Signing and release.** Never generate or ask for the private key or passwords in chat. Give the owner the exact keytool command and the release flow from `references/03-updates-signing.md` (tag push and "Publish release" are the owner's steps).
+6. **Signing and release.** Never generate or ask for the private key or passwords in chat. Give the owner the exact keytool command and the release flow from `references/03-updates-signing.md` (creating the key and adding the secrets are the owner's only steps; release is automatic on merge).
 7. **Verify.** Run analysis, tests and a release build. Walk the Definition of Done below and report each item as done / not applicable / blocked.
 
 ## Mandatory baseline checklist
@@ -33,7 +33,7 @@ Also read `references/07-working-agreement.md` first: it defines who does what a
 - [ ] Privacy by default (GDPR): no analytics, no tracking, no data leaves the device unless the user opts in; privacy screen in settings
 - [ ] Settings screen: language, theme, ribbon toggle, update mode, log viewer, about (version, build, licenses, privacy)
 - [ ] Repo protection and rights (`references/08-repo-protection.md`): proprietary LICENSE, copyright headers, SECURITY.md, CODEOWNERS, owner-only release workflow, importable rulesets for main and `v*` tags
-- [ ] Unit + widget tests, lint clean, CI builds signed release on tag push
+- [ ] Unit + widget tests, lint clean, CI builds, signs and publishes the release on merge into main
 - [ ] Accessibility: font scaling, contrast, screen reader labels, D-pad/focus navigation on TV
 
 ## Definition of Done
@@ -44,7 +44,7 @@ Also read `references/07-working-agreement.md` first: it defines who does what a
 - One settings SCHEMA (key, type, range, labels in ar/en/de) can drive both the on-TV panel and a phone/browser control page: do this for every configurable app.
 - Fire TV (Fire OS 6) is Android 7.1 / API 25: minSdk 24, no java.time without desugaring (use Calendar / android.icu).
 - Keep dependabot to minor/patch only (`templates/ci/dependabot.yml`); major bumps (AGP, Kotlin) open failing PRs.
-- Tell the AI environment's limits to the owner early: no repo creation, no tag push, no secrets, no device access unless the desktop app is linked.
+- Tell the AI environment's limits to the owner early: no repo creation, no secrets, no device access unless the desktop app is linked.
 - First CI run is the real compiler when no Android SDK is available locally: push and read the logs.
 
 ## Rules
