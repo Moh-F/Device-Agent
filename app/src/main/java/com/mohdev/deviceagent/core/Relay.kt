@@ -68,12 +68,12 @@ object Relay {
             val body = (if (code < 400) c.inputStream else c.errorStream)?.use { String(it.readBytes()) }.orEmpty()
             c.disconnect()
             val o = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
-            lastError = if (code == 200) "" else o.optString("error", "HTTP $code")
+            lastError = if (code == 200) "" else "relay -> this device (network ADB): " + o.optString("error", "HTTP $code")
             Control.Result(code == 200 && o.optBoolean("ok"), "relay", lastError)
         } catch (e: Exception) {
-            lastError = e.toString()
-            AppLog.w("relay", "send failed: $e")
-            Control.Result(false, "relay", "relay not reachable: ${e.message}")
+            lastError = "this device -> relay agent ($base): $e"
+            AppLog.w("relay", lastError)
+            Control.Result(false, "relay", lastError)
         }
     }
 }

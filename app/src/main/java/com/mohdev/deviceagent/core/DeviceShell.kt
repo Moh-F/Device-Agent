@@ -2,6 +2,7 @@
 package com.mohdev.deviceagent.core
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,7 +41,17 @@ object DeviceShell {
 
     private fun log(m: String) = AppLog.i("adb", m)
 
+    /**
+     * Fire OS 6 never shows "Allow debugging?" for the agent's key and its adbd then refuses every client
+     * (the computer too) until ADB debugging is switched off and on. So the agent never tries self-ADB there.
+     */
+    val amazon: Boolean get() = Build.MANUFACTURER.equals("Amazon", ignoreCase = true)
+
     private fun open(): MiniAdb {
+        if (amazon) {
+            state = State.BLOCKED; lastError = "self-ADB is not used on Fire OS"
+            throw Exception(lastError)
+        }
         val keys = MiniAdb.loadKeys(app.filesDir)
         var last: Throwable? = null
         val order = listOfNotNull(host) + hosts()

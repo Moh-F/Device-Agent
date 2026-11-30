@@ -1,1 +1,1 @@
-Version 0.3: remote control for Fire TV through a relay device in the home (Google TV or phone running Device Agent).
+Version 0.3.1: on Fire TV the agent no longer locks up ADB; clearer relay messages.
