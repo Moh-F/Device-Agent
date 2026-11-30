@@ -8,6 +8,7 @@ import com.mohdev.appname.BuildConfig
 import org.json.JSONObject
 import java.io.File
 import java.io.FileWriter
+import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -42,7 +43,16 @@ object AppLog {
     fun w(tag: String, msg: String) = write(Level.WARN, tag, msg)
     fun e(tag: String, msg: String, t: Throwable? = null) = write(Level.ERROR, tag, msg, t)
 
+    /** errors since the last statistics report */
+    @Volatile var errorCount = 0
+
+    /** called after an error was recorded for the dashboard (Stats sends it soon) */
+    @Volatile var onError: (() -> Unit)? = null
+
     fun write(level: Level, tag: String, msg: String, t: Throwable? = null, sync: Boolean = false) {
+        if (level >= Level.ERROR) errorCount++
+        // context for the dashboard: the last log lines before this error (already redacted)
+        val before = if (level >= Level.ERROR) synchronized(ring) { ring.takeLast(CONTEXT_LINES) } else emptyList()
         val o = JSONObject()
         o.put("t", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date()))
         o.put("l", level.name.lowercase())
@@ -56,8 +66,46 @@ object AppLog {
         }
         for (l in listeners) runCatching { l(line) }
         Log.println(if (level >= Level.ERROR) Log.ERROR else Log.INFO, "App/$tag", msg)
-        val job = Runnable { append(line) }
+        val report = if (level >= Level.ERROR) JSONObject(line).put("ctx", before.joinToString("\n") { compact(it) }).toString() else null
+        val job = Runnable {
+            append(line)
+            if (report != null) addPending(report)
+        }
         if (sync) runCatching { io.submit(job).get(1500, TimeUnit.MILLISECONDS) } else io.execute(job)
+        if (report != null) runCatching { onError?.invoke() }
+    }
+
+    // ------------------------------------------------ error reports waiting for the dashboard (survive a crash)
+    private const val CONTEXT_LINES = 15
+    private const val MAX_PENDING = 20
+
+    private fun compact(line: String): String = runCatching {
+        val o = JSONObject(line)
+        "${o.optString("t").drop(11).take(12)} ${o.optString("l")} ${o.optString("tag")}: ${o.optString("m").take(300)}"
+    }.getOrDefault(line.take(300))
+
+    private fun pendingFile() = dir?.let { File(it, "pending.jsonl") }
+
+    private fun addPending(report: String) {
+        val f = pendingFile() ?: return
+        val lines = (if (f.exists()) f.readLines() else emptyList()) + report
+        f.writeText(lines.takeLast(MAX_PENDING).joinToString("\n", postfix = "\n"))
+    }
+
+    /** error reports not yet sent (oldest first, at most 20) */
+    fun pendingReports(): List<String> = runCatching {
+        io.submit(Callable<List<String>> { pendingFile()?.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() } ?: emptyList() })
+            .get(3, TimeUnit.SECONDS)
+    }.getOrDefault(emptyList())
+
+    /** removes the [sent] reports after the dashboard accepted them (new ones written meanwhile stay) */
+    fun dropReports(sent: List<String>) {
+        io.execute {
+            val f = pendingFile() ?: return@execute
+            if (!f.exists()) return@execute
+            val rest = f.readLines().filter { it.isNotBlank() && it !in sent }
+            if (rest.isEmpty()) f.delete() else f.writeText(rest.joinToString("\n", postfix = "\n"))
+        }
     }
 
     private fun append(line: String) {
@@ -86,7 +134,7 @@ object AppLog {
     }
 
     fun clear() {
-        dir?.listFiles()?.forEach { it.delete() }
+        dir?.listFiles()?.filter { it.name != "pending.jsonl" }?.forEach { it.delete() }
         synchronized(ring) { ring.clear() }
     }
 }
