@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+- Fire TV: the agent no longer tries ADB to itself. On Fire OS 6 such an attempt (no "Allow debugging?" appears) left adbd refusing every client, the computer too, until ADB debugging was switched off and on.
+- The agent no longer re-writes the accessibility settings every 5 s when the system does not start its service.
+- Relay errors say which hop failed (this device -> relay agent, or relay -> this device over network ADB).
+
 ## 0.3.0
 - Control relay for Fire TV: Fire OS 6 starts no third-party accessibility service and blocks self-ADB, so remote input now goes through another Device Agent in the home (Google TV, phone). Set "Control relay" on the Fire TV to that agent's link; it sends the keys, taps, swipes and text over network ADB. The Fire TV asks "Allow debugging?" once for the relay.
 - New API `POST /api/relay` (only the agent's own `input` commands, only private or Tailscale addresses).

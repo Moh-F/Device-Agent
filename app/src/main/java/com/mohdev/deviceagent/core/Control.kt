@@ -36,9 +36,10 @@ object Control {
         return runCatching {
             val cr = app.contentResolver
             val cur = Sys.Secure.getString(cr, Sys.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-            if (!cur.split(':').contains(component())) {
-                Sys.Secure.putString(cr, Sys.Secure.ENABLED_ACCESSIBILITY_SERVICES, if (cur.isBlank()) component() else "$cur:${component()}")
-            }
+            val listed = cur.split(':').contains(component())
+            val on = Sys.Secure.getInt(cr, Sys.Secure.ACCESSIBILITY_ENABLED, 0) == 1
+            if (listed && on) return false   // already requested; the system did not start it (Fire OS): don't repeat every 5 s
+            if (!listed) Sys.Secure.putString(cr, Sys.Secure.ENABLED_ACCESSIBILITY_SERVICES, if (cur.isBlank()) component() else "$cur:${component()}")
             Sys.Secure.putString(cr, Sys.Secure.ACCESSIBILITY_ENABLED, "1")
             AppLog.i("control", "control service enabled by the agent")
             true
