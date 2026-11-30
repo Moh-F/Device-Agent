@@ -111,6 +111,10 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "out/$APK" out/latest.json --clobber
+            # a draft left behind by an earlier failed automatic run is published now
+            if [ "$AUTO" = "true" ] && [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
+              gh release edit "$TAG" --draft=false --latest --title "$TITLE"
+            fi
           elif [ "$AUTO" = "true" ]; then
             { cat release_notes/ar.md; echo; echo "---"; echo; cat release_notes/en.md; echo; echo "---"; echo; cat release_notes/de.md; } > out/notes.md
             gh release create "$TAG" "out/$APK" out/latest.json --target "${GITHUB_SHA}" --title "$TITLE" --notes-file out/notes.md --latest
