@@ -55,6 +55,7 @@ import com.mohdev.appname.core.AppLog
 import com.mohdev.appname.core.Fmt
 import com.mohdev.appname.core.LanServer
 import com.mohdev.appname.core.Settings
+import com.mohdev.appname.core.Stats
 import com.mohdev.appname.core.Tri
 import com.mohdev.appname.core.UpdateInfo
 import com.mohdev.appname.core.Updater
@@ -134,6 +135,17 @@ fun AppContent() {
         if (lan) LanServer.start(ctx) else if (LanServer.running) LanServer.stop()
     }
     BackHandler(AppState.settingsOpen) { AppState.settingsOpen = false }
+    // shared dashboard of all apps: anonymous statistics, error reports, message / forced update / block from the developer
+    LaunchedEffect(Unit) {
+        delay(20_000)
+        while (true) {
+            Stats.ping(ctx, Settings.lang())
+            if (Stats.minBuild > BuildConfig.VERSION_CODE && AppState.update == null) {
+                withTimeoutOrNull(15_000) { Updater.check(ctx, ignoreSnooze = true) }?.let { AppState.update = it.copy(minBuild = maxOf(it.minBuild, Stats.minBuild)) }
+            }
+            delay(12 * 3_600_000L)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
@@ -146,6 +158,20 @@ fun AppContent() {
     }
     AppState.update?.let { UpdateDialog(it) }
     if (AppState.showLog) LogDialog()
+    Stats.message?.let { m ->
+        val name = ctx.getString(R.string.app_name)
+        AlertDialog(
+            onDismissRequest = { Stats.seen(ctx) },
+            title = { Text(if (Stats.warn) "⚠  $name" else name) },
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = { Stats.seen(ctx) }) { Text("OK") } },
+        )
+    }
+    if (Stats.blocked) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Text("⛔  " + Tri("تم حظر هذا الجهاز من قبل المطوّر", "This device was blocked by the developer", "Dieses Gerät wurde vom Entwickler gesperrt").get(Settings.lang()), color = Color.White)
+        }
+    }
 }
 
 @Composable
