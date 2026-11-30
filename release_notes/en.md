@@ -1,1 +1,1 @@
-Version 0.3.1: on Fire TV the agent no longer locks up ADB; clearer relay messages.
+Version 0.3.2: the agent restarts itself after every update, so the relay stays reachable.

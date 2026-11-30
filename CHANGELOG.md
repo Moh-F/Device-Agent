@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- The agent starts again by itself after an update of the app (with "Start automatically" on). Before, an in-app update left it stopped until someone opened it, so a relay device refused connections ("Connection refused").
+
 ## 0.3.1
 - Fire TV: the agent no longer tries ADB to itself. On Fire OS 6 such an attempt (no "Allow debugging?" appears) left adbd refusing every client, the computer too, until ADB debugging was switched off and on.
 - The agent no longer re-writes the accessibility settings every 5 s when the system does not start its service.
