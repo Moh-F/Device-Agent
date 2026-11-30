@@ -16,7 +16,7 @@ Also read `references/07-working-agreement.md` first: it defines who does what a
 3. **Copy templates** from `templates/` into the project and adapt names. Never rewrite them from scratch unless a platform needs it.
 4. **Implement the baseline** (checklist below), each item following its reference file.
 5. **Protect the repo.** Prefer the owner's template repo `Moh-F/App-Template` (files + rulesets come with it) and give the owner the one-line `scripts/protect-repo.ps1` command; otherwise apply `references/08-repo-protection.md` by copying `templates/repo-protection/`.
-6. **Signing and release.** Never generate or ask for the private key or passwords in chat. Give the owner the exact keytool command and the release flow from `references/03-updates-signing.md` (tag push and "Publish release" are the owner's steps).
+6. **Signing and release.** Never generate or ask for the private key or passwords in chat. Give the owner the exact keytool command and the release flow from `references/03-updates-signing.md` (releases are automatic on merge to `main`; the owner only adds the 4 secrets once).
 7. **Verify.** Run analysis, tests and a release build. Walk the Definition of Done below and report each item as done / not applicable / blocked.
 
 ## Mandatory baseline checklist
@@ -33,7 +33,7 @@ Also read `references/07-working-agreement.md` first: it defines who does what a
 - [ ] Privacy by default (GDPR): no analytics, no tracking, no data leaves the device unless the user opts in; privacy screen in settings
 - [ ] Settings screen: language, theme, ribbon toggle, update mode, log viewer, about (version, build, licenses, privacy)
 - [ ] Repo protection and rights (`references/08-repo-protection.md`): proprietary LICENSE, copyright headers, SECURITY.md, CODEOWNERS, owner-only release workflow, importable rulesets for main and `v*` tags
-- [ ] Unit + widget tests, lint clean, CI builds signed release on tag push
+- [ ] Unit + widget tests, lint clean, CI publishes a signed release automatically on merge to main
 - [ ] Accessibility: font scaling, contrast, screen reader labels, D-pad/focus navigation on TV
 
 ## Definition of Done
