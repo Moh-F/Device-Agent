@@ -2,6 +2,7 @@
 
 ## 0.3.3
 - Relay: the target waits up to 45 s for the relay (was 15 s), long enough for the first command that waits for "Allow debugging?" and for a busy device right after a restart. Before, such a press ended with "SocketTimeoutException: timeout" although the key arrived.
+- The agent switches its control service on by itself only once per start. On Google TV a device policy removes it again, and the agent repeated the attempt every 5 s, filling the log.
 - Live panel: an old error disappears from the status line as soon as the next input works.
 
 ## 0.3.2

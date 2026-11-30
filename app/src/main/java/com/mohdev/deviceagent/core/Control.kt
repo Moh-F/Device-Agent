@@ -31,8 +31,15 @@ object Control {
         app.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED
 
     /** With WRITE_SECURE_SETTINGS (granted once from a computer) the agent switches its own control service on. */
-    fun enableSelfIfPermitted(): Boolean {
+    @Volatile private var autoTried = false
+
+    /**
+     * [auto] = the periodic attempt of the main screen: only once per run. Some systems drop the service from the
+     * list again (Google TV: "disallowed by device admin policy"), and repeating it every 5 s only floods the log.
+     */
+    fun enableSelfIfPermitted(auto: Boolean = false): Boolean {
         if (serviceOn || !canEnableSelf()) return serviceOn
+        if (auto) { if (autoTried) return false; autoTried = true }
         return runCatching {
             val cr = app.contentResolver
             val cur = Sys.Secure.getString(cr, Sys.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
