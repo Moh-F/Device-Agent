@@ -1,0 +1,1 @@
+Basisversion der Vorlage.

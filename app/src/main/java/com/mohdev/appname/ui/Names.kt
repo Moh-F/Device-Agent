@@ -1,0 +1,24 @@
+// Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
+package com.mohdev.appname.ui
+
+import com.mohdev.appname.core.Tri
+
+object Names {
+    val hint = Tri("زر OK أو القائمة = الإعدادات", "Press OK or Menu = settings", "OK oder Menü = Einstellungen")
+    val loadingStep = Tri("تحميل الإعدادات", "Loading settings", "Einstellungen laden")
+    val startupStep = Tri("تهيئة التطبيق", "Starting up", "App wird gestartet")
+    val updateStep = Tri("فحص التحديثات", "Checking for updates", "Nach Updates suchen")
+    val update = Tri("تحديث", "Update", "Aktualisieren")
+    val later = Tri("لاحقاً", "Later", "Später")
+    val skip = Tri("تخطي هذا الإصدار", "Skip this version", "Version überspringen")
+    val close = Tri("إغلاق", "Close", "Schließen")
+    val settings = Tri("الإعدادات", "Settings", "Einstellungen")
+    val checkUpdate = Tri("فحص التحديث الآن", "Check for updates now", "Jetzt nach Updates suchen")
+    val viewLog = Tri("عرض سجل الأخطاء", "View log", "Protokoll anzeigen")
+    val clearLog = Tri("مسح السجل", "Clear log", "Protokoll löschen")
+    val reset = Tri("إعادة الإعدادات الافتراضية", "Reset all settings", "Alle Einstellungen zurücksetzen")
+    val upToDate = Tri("لا يوجد تحديث", "You are up to date", "Sie sind auf dem neuesten Stand")
+    val done = Tri("تم", "Done", "Fertig")
+    val lanOpen = Tri("افتح من متصفح الهاتف:", "Open on your phone:", "Auf dem Handy öffnen:")
+    val privacy = Tri("لا يتم جمع أي بيانات. الإعدادات محفوظة على الجهاز فقط.", "No data is collected. Settings stay on this device.", "Es werden keine Daten erhoben. Einstellungen bleiben auf dem Gerät.")
+}
