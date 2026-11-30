@@ -25,6 +25,11 @@ Without ADB it falls back to what a normal app may do (install/uninstall with a 
 2. Install the APK and open **Device Agent**. Accept **"Allow debugging?"** on the screen and tick **Always allow**.
 3. The screen shows `http://<ip>:8765/?token=...`. Open it in a browser on the same Wi-Fi.
 
+**Fire TV:** Amazon blocks the agent's own ADB connection (`EOFException`). Without ADB the agent still shows info,
+lists apps, installs/uninstalls with a confirmation on the TV and reads settings. To let it change settings, run once from a computer:
+`adb shell pm grant com.mohdev.deviceagent android.permission.WRITE_SECURE_SETTINGS` and
+`adb shell appops set com.mohdev.deviceagent WRITE_SETTINGS allow`. Full control (keys, screenshot) on Fire TV comes from the network ADB hub.
+
 **Phones (Android 11+):** port 5555 is only open after `adb tcpip 5555` from a computer (again after every reboot).
 Wireless-debugging pairing (TLS) is not supported yet.
 

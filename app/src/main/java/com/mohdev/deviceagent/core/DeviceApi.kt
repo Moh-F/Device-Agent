@@ -16,6 +16,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.BatteryManager
+import android.provider.Settings as Sys
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
@@ -68,8 +69,8 @@ object DeviceApi {
             get && r.path == "/api/app/icon" -> icon(ctx, r.query["pkg"])
             post && r.path == "/api/app" -> appAction(ctx, r.json())
             post && r.path == INSTALL_PATH -> install(ctx, r)
-            get && r.path == "/api/android-settings" -> listSettings(r.query["ns"])
-            post && r.path == "/api/android-settings" -> putSetting(r.json())
+            get && r.path == "/api/android-settings" -> listSettings(ctx, r.query["ns"])
+            post && r.path == "/api/android-settings" -> putSetting(ctx, r.json())
             post && r.path == "/api/input" -> input(r.json())
             get && r.path == "/api/screenshot" -> screenshot()
             post && r.path == "/api/power" -> power(r.json())
@@ -236,22 +237,58 @@ object DeviceApi {
 
     // ------------------------------------------------------------ settings
 
-    private fun listSettings(ns: String?): Resp {
+    private fun sysUri(ns: String): Uri = when (ns) {
+        "system" -> Sys.System.CONTENT_URI
+        "secure" -> Sys.Secure.CONTENT_URI
+        else -> Sys.Global.CONTENT_URI
+    }
+
+    /** Without ADB the settings provider can still be read directly (Fire TV blocks self-ADB). */
+    private fun readDirect(ctx: Context, ns: String, key: String? = null): Map<String, String> {
+        val m = sortedMapOf<String, String>()
+        ctx.contentResolver.query(sysUri(ns), arrayOf("name", "value"), key?.let { "name=?" }, key?.let { arrayOf(it) }, null)?.use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { m[it] = c.getString(1) ?: "null" }
+        }
+        return m
+    }
+
+    /** Needs, once from a computer: pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS (secure/global)
+     *  and appops set <pkg> WRITE_SETTINGS allow (system). */
+    private fun writeDirect(ctx: Context, ns: String, key: String, value: String): Boolean {
+        val cr = ctx.contentResolver
+        return when (ns) {
+            "system" -> Sys.System.putString(cr, key, value)
+            "secure" -> Sys.Secure.putString(cr, key, value)
+            else -> Sys.Global.putString(cr, key, value)
+        }
+    }
+
+    private fun listSettings(ctx: Context, ns: String?): Resp {
         if (!Cmd.validNs(ns)) return Resp.err("ns must be system, secure or global")
-        val (rc, out) = DeviceShell.shell(Cmd.settingsList(ns!!))
-        if (rc != 0) return Resp.err(out, 500)
-        val o = JSONObject(); Cmd.parseSettingsList(out).forEach { (k, v) -> o.put(k, v) }
+        val viaAdb = runCatching { DeviceShell.shell(Cmd.settingsList(ns!!)) }.getOrNull()
+        val map = if (viaAdb != null && viaAdb.first == 0) Cmd.parseSettingsList(viaAdb.second) else readDirect(ctx, ns!!)
+        val o = JSONObject(); map.forEach { (k, v) -> o.put(k, v) }
         return Resp.json(o)
     }
 
-    private fun putSetting(b: JSONObject): Resp {
+    private fun putSetting(ctx: Context, b: JSONObject): Resp {
         val ns = b.optString("ns"); val key = b.optString("key")
         if (!Cmd.validNs(ns) || !Cmd.validSettingKey(key)) return Resp.err("bad ns or key")
-        val cmd = if (b.isNull("value") || !b.has("value")) Cmd.settingsDelete(ns, key) else Cmd.settingsPut(ns, key, b.get("value").toString().take(2000))
-        val (rc, out) = DeviceShell.shell(cmd)
-        val now = DeviceShell.shell(Cmd.settingsGet(ns, key)).second
-        AppLog.i("api", "settings $ns $key -> rc=$rc")
-        return Resp.json(JSONObject().put("ok", rc == 0).put("output", out).put("value", now), if (rc == 0) 200 else 500)
+        val delete = b.isNull("value") || !b.has("value")
+        val value = if (delete) "" else b.get("value").toString().take(2000)
+        val adb = runCatching { DeviceShell.shell(if (delete) Cmd.settingsDelete(ns, key) else Cmd.settingsPut(ns, key, value)) }.getOrNull()
+        if (adb != null) {
+            val now = DeviceShell.shell(Cmd.settingsGet(ns, key)).second
+            AppLog.i("api", "settings $ns $key -> rc=${adb.first}")
+            return Resp.json(JSONObject().put("ok", adb.first == 0).put("output", adb.second).put("value", now), if (adb.first == 0) 200 else 500)
+        }
+        if (delete) return Resp.err("deleting a key needs ADB", 503)
+        val r = runCatching { writeDirect(ctx, ns, key, value) }
+        AppLog.i("api", "settings (direct) $ns $key -> ${r.getOrNull() ?: r.exceptionOrNull()}")
+        return r.fold(
+            { ok -> Resp.json(JSONObject().put("ok", ok).put("via", "direct").put("value", readDirect(ctx, ns, key)[key] ?: "null"), if (ok) 200 else 500) },
+            { e -> Resp.json(JSONObject().put("ok", false).put("error", "${e.message} | no ADB: grant once from a computer: adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS ; adb shell appops set ${ctx.packageName} WRITE_SETTINGS allow"), 403) },
+        )
     }
 
     // --------------------------------------------------------------- input
