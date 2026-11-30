@@ -185,7 +185,7 @@ function liveStart(){wantLive=true;if(ws)return;
    if(o.type==='status'){live=o;if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
     $('enableCtl').classList.toggle('hide',!!o.control);
     if(o.screen==='waiting_consent')vmsg(t('waitConsent'));else if(o.screen==='off'&&o.error)vmsg(o.error);else if(frames>0)vmsg('')}
-   else if(o.type==='input'&&!o.ok)st('✗ '+(o.error||t('fail')),true);
+   else if(o.type==='input'){if(!o.ok)st('✗ '+(o.error||t('fail')),true);else if($('st').style.color)st('')}
    return}
   const d=new Uint8Array(e.data);if(d.length<6)return;
   const dur=(d[1]<<24)|(d[2]<<16)|(d[3]<<8)|d[4];

@@ -81,7 +81,7 @@ fun MainScreen() {
             delay(5_000)
             now = System.currentTimeMillis()
             LanServer.refreshUrls()
-            Control.enableSelfIfPermitted()
+            Control.enableSelfIfPermitted(auto = true)
             tick++
         }
     }
