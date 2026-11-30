@@ -3,7 +3,9 @@ package com.mohdev.deviceagent
 
 import android.app.Application
 import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
+import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
 
 class App : Application() {
@@ -13,5 +15,7 @@ class App : Application() {
         Settings.init(this)
         Settings.syncFromSystem()
         DeviceShell.init(this)
+        ScreenStream.init(this)
+        Control.init(this)
     }
 }

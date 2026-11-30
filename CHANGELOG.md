@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+- New identity: own icon, TV banner and midnight/cyan colours (no longer the Mawaqit look).
+- Live screen in the browser: MediaProjection -> H.264 -> WebSocket -> MSE (jMuxer), quality low/720p/1080p, about 0.1-0.3 s delay on the home network.
+- Full remote control without ADB through an accessibility service: D-pad (focus navigation), OK, back, home, recents, power menu, volume, media keys, tap and swipe on the picture, typing in any language. Real key events over self-ADB where available.
+- The agent switches its control service on by itself after a one-time `pm grant ... WRITE_SECURE_SETTINGS` from a computer, and confirms the screen-capture dialog itself when it asked for it.
+- Works from outside the home through Tailscale (100.64.0.0/10 accepted, separate QR code shown).
+- New agent screen: QR code beside the status (fits TV screens), buttons to enable control and screen sharing; phones get a stacked layout.
+
 ## 0.1.0
 - First version of the device agent: token-protected LAN control page and JSON API (device info, apps with install/uninstall/stop/clear/disable, remote keys and text, screenshot with tap, Android settings get/put, power, optional shell, live log).
 - Self-ADB client (protocol v1, works with Fire OS 6) with streaming APK install; fallbacks without ADB.

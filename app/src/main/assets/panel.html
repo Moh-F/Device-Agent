@@ -3,36 +3,74 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{APP_NAME}}</title>
 <style>
-:root{color-scheme:light dark;--bg:#0b1f19;--card:#12342a;--card2:#174034;--fg:#f1f5f2;--mut:#9fbfb3;--acc:#e8c766;--bad:#ff6b6b;--ok:#34d399}
-@media (prefers-color-scheme:light){:root{--bg:#f4f7f5;--card:#fff;--card2:#eef3f0;--fg:#10241d;--mut:#4b6b5f;--acc:#8a6d00;--bad:#c62828;--ok:#047857}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
-.wrap{max-width:980px;margin-inline:auto;padding:12px 16px 40px}
-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:8px 0;flex:1 1 auto}
-.badge{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--card2);color:var(--mut)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
-nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0 14px;padding-bottom:4px}
-nav button{background:var(--card);color:var(--fg);white-space:nowrap}nav button.on{background:var(--acc);color:#000}
-h2{font-size:15px;color:var(--acc);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+:root{color-scheme:light dark;--bg:#0b1220;--bg2:#13264a;--card:#111c33;--card2:#1a2a4a;--fg:#f1f5f9;--mut:#94a3b8;--acc:#22d3ee;--acc2:#a78bfa;--bad:#f87171;--ok:#34d399;--onacc:#0b1220}
+@media (prefers-color-scheme:light){:root{--bg:#f1f5f9;--bg2:#e2e8f0;--card:#fff;--card2:#e8eef6;--fg:#0f172a;--mut:#475569;--acc:#0e7490;--acc2:#6d28d9;--bad:#c62828;--ok:#047857;--onacc:#fff}}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin-inline:auto;padding:12px 16px 40px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:11px;background:#0b1220;border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);display:grid;place-items:center}
+h1{font-size:19px;margin:6px 0;flex:1 1 auto}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mut)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px;padding-bottom:4px}
+nav button{background:var(--card);color:var(--fg);white-space:nowrap}nav button.on{background:var(--acc);color:var(--onacc)}
+h2{font-size:14px;color:var(--acc);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.05em}
 .row{background:var(--card);border-radius:12px;padding:10px 14px;margin:6px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .row label,.row .k{flex:1 1 180px;word-break:break-all}.row .v{color:var(--mut);text-align:end;font-variant-numeric:tabular-nums;word-break:break-all}
-input[type=range]{flex:2 1 200px}input[type=text],input[type=search],select,textarea{flex:2 1 200px;padding:8px;border-radius:8px;border:1px solid var(--mut);background:transparent;color:inherit;font:inherit;min-width:0}
-input[type=color]{width:56px;height:36px;border:0;background:none}input[type=checkbox]{width:24px;height:24px}
-button,a.btn{background:var(--acc);color:#000;border:0;border-radius:10px;padding:9px 13px;text-decoration:none;font:inherit;cursor:pointer}
-button.sec{background:var(--card2);color:var(--fg)}button.danger{background:var(--bad);color:#fff}button:disabled{opacity:.5}
+input[type=range]{flex:2 1 200px}input[type=text],input[type=search],select,textarea{flex:2 1 160px;padding:8px;border-radius:9px;border:1px solid color-mix(in srgb,var(--mut) 60%,transparent);background:transparent;color:inherit;font:inherit;min-width:0}
+select option{background:var(--card);color:var(--fg)}
+input[type=color]{width:56px;height:36px;border:0;background:none}input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+button,a.btn{background:var(--acc);color:var(--onacc);border:0;border-radius:10px;padding:9px 13px;text-decoration:none;font:inherit;cursor:pointer;touch-action:manipulation}
+button.sec,a.btn.sec{background:var(--card2);color:var(--fg)}button.danger{background:var(--bad);color:#fff}button:disabled{opacity:.5}
+button:active{transform:scale(.97)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .app{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px;margin:6px 0;flex-wrap:wrap}
 .app img{width:40px;height:40px;border-radius:8px}.app .n{flex:1 1 200px;min-width:0}.app .n b{display:block;overflow:hidden;text-overflow:ellipsis}
 .app .n small{color:var(--mut);word-break:break-all}.app .acts{display:flex;gap:6px;flex-wrap:wrap}.app .acts button{padding:6px 10px;font-size:14px}
-.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:64px;font-size:22px}
-.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#shot{max-width:100%;border-radius:10px;background:#000;display:block;margin:8px auto;cursor:crosshair}
+/* live */
+.live{display:grid;grid-template-columns:1fr 290px;gap:14px;align-items:start}
+@media (max-width:860px){.live{grid-template-columns:1fr}}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;touch-action:none;user-select:none}
+.stage video{width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair}
+.stage .msg{position:absolute;inset:auto 0 0 0;padding:10px 14px;background:rgba(11,18,32,.82);color:#e2e8f0;font-size:14px}
+.stage .msg:empty{display:none}
+.remote{direction:ltr;background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:230px;margin-inline:auto;width:100%}
+.dpad button{height:58px;font-size:22px;background:var(--card2);color:var(--fg)}.dpad .ok{border-radius:50%;background:var(--acc);color:var(--onacc);font-weight:700}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.grid4 button{padding:10px 0;background:var(--card2);color:var(--fg);font-size:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid3 button{padding:9px 0;font-size:14px}
+.live-st{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 #log,#shOut{font:12px ui-monospace,monospace;background:#000;color:#ddd;border-radius:10px;padding:8px;height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .e{color:#ff6b6b}.w{color:#ffd166}#st{color:var(--mut);font-size:13px;min-height:1.2em}
 progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mut);font-size:14px}
 </style></head><body><div class="wrap">
-<header><h1 id="title">{{APP_NAME}}</h1><span class="badge" id="plat"></span><span class="badge" id="adb"></span></header>
+<header><span class="logo"><svg viewBox="0 0 108 108" width="34" height="34" aria-hidden="true"><path d="M30,33 L78,33 Q83,33 83,38 L83,66 Q83,71 78,71 L30,71 Q25,71 25,66 L25,38 Q25,33 30,33 Z" fill="none" stroke="#22D3EE" stroke-width="5"/><path d="M45,76 L63,76 L65,78 L65,79 L63,81 L45,81 L43,79 L43,78 Z" fill="#22D3EE"/><path d="M44,40 L44,63 L49.5,57.5 L53.5,66 L57.5,64 L53.5,55.8 L61,55.8 Z" fill="#F8FAFC"/><path d="M66,47 A6,6 0 0,1 72,53 M66,40.5 A12.5,12.5 0 0,1 78.5,53" fill="none" stroke="#22D3EE" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+<h1 id="title">{{APP_NAME}}</h1><span class="badge" id="plat"></span><span class="badge" id="ctl"></span><span class="badge" id="adb"></span></header>
 <nav id="tabs"></nav><div id="st"></div>
 
-<section data-tab="device"><div id="info"></div></section>
+<section data-tab="live">
+ <div class="live">
+  <div>
+   <div class="stage" id="stage"><video id="vid" muted playsinline autoplay></video><div class="msg" id="vmsg"></div></div>
+   <div class="bar"><span class="live-st" id="lst"></span><span style="flex:1"></span>
+    <select id="qual"><option value="low"></option><option value="medium" selected></option><option value="high"></option></select>
+    <button class="sec" id="askScreen" data-t="askScreen"></button><button class="sec" id="snapBtn" data-t="snapshot"></button><button class="sec" id="fs" data-t="fullscreen"></button></div>
+   <p class="mut" data-t="liveHint"></p><p class="mut" data-t="drm"></p>
+  </div>
+  <div class="remote">
+   <div class="grid3"><button class="danger" data-key="POWER">⏻</button><button class="sec" data-key="SETTINGS">⚙</button><button class="sec" data-key="MENU">☰</button></div>
+   <div class="dpad">
+    <span></span><button data-key="DPAD_UP" aria-label="up">▲</button><span></span>
+    <button data-key="DPAD_LEFT" aria-label="left">◀</button><button class="ok" data-key="DPAD_CENTER">OK</button><button data-key="DPAD_RIGHT" aria-label="right">▶</button>
+    <span></span><button data-key="DPAD_DOWN" aria-label="down">▼</button><span></span>
+   </div>
+   <div class="grid3"><button class="sec" data-key="BACK" data-t="back"></button><button class="sec" data-key="HOME" data-t="home"></button><button class="sec" data-key="APP_SWITCH" data-t="recents"></button></div>
+   <div class="grid4"><button data-key="MEDIA_REWIND">⏪</button><button data-key="MEDIA_PLAY_PAUSE">⏯</button><button data-key="MEDIA_FAST_FORWARD">⏩</button><button data-key="VOLUME_MUTE">🔇</button></div>
+   <div class="grid4"><button data-key="VOLUME_DOWN">🔉</button><button data-key="VOLUME_UP">🔊</button><button data-key="DEL">⌫</button><button data-key="ENTER">⏎</button></div>
+   <div class="bar" style="margin:0"><input type="text" id="txt" maxlength="500"><button id="sendTxt" data-t="send"></button></div>
+   <button class="hide" id="enableCtl" data-t="enableControl"></button>
+  </div>
+ </div>
+</section>
 
 <section data-tab="apps">
  <div class="bar"><input type="search" id="q"><label class="mut"><input type="checkbox" id="sys"> <span data-t="system"></span></label><button class="sec" id="reloadApps" data-t="reload"></button></div>
@@ -40,29 +78,9 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
  <div id="apps"></div>
 </section>
 
-<section data-tab="remote">
- <div class="pad">
-  <span></span><button data-key="DPAD_UP">▲</button><span></span>
-  <button data-key="DPAD_LEFT">◀</button><button data-key="DPAD_CENTER">OK</button><button data-key="DPAD_RIGHT">▶</button>
-  <span></span><button data-key="DPAD_DOWN">▼</button><span></span>
- </div>
- <div class="keys">
-  <button class="sec" data-key="BACK" data-t="back"></button><button class="sec" data-key="HOME" data-t="home"></button><button class="sec" data-key="MENU" data-t="menu"></button>
-  <button class="sec" data-key="APP_SWITCH" data-t="recents"></button><button class="sec" data-key="VOLUME_DOWN">🔉</button><button class="sec" data-key="VOLUME_MUTE">🔇</button>
-  <button class="sec" data-key="VOLUME_UP">🔊</button><button class="sec" data-key="MEDIA_PLAY_PAUSE">⏯</button><button class="sec" data-key="MEDIA_REWIND">⏪</button>
-  <button class="sec" data-key="MEDIA_FAST_FORWARD">⏩</button><button class="sec" data-key="SETTINGS" data-t="settingsKey"></button>
- </div>
- <h2 data-t="typeText"></h2>
- <div class="bar"><input type="text" id="txt" maxlength="500"><button id="sendTxt" data-t="send"></button><button class="sec" data-key="DEL">⌫</button><button class="sec" data-key="ENTER">⏎</button></div>
- <p class="mut" data-t="keyboardHint"></p>
+<section data-tab="device"><div id="info"></div>
  <h2 data-t="power"></h2>
  <div class="bar"><button class="sec" data-power="sleep" data-t="sleep"></button><button class="sec" data-power="wake" data-t="wake"></button><button class="danger" data-power="reboot" data-t="reboot"></button></div>
-</section>
-
-<section data-tab="screen">
- <div class="bar"><button id="snap" data-t="snap"></button><label class="mut"><input type="checkbox" id="auto"> <span data-t="autoRefresh"></span></label><a class="btn sec" id="saveShot" download="screen.png" data-t="save"></a></div>
- <p class="mut" data-t="tapHint"></p>
- <img id="shot" alt="">
 </section>
 
 <section data-tab="asettings">
@@ -79,18 +97,19 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
 </section>
 
 <section data-tab="agent">
- <div class="bar"><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
+ <div class="bar"><button class="sec" id="ctlEnable" data-t="enableControl"></button><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
  <div id="form"></div>
  <h2 data-t="log"></h2><div class="bar"><a class="btn" id="dl" data-t="download"></a><button class="sec" id="clr" data-t="clearView"></button></div>
  <div id="log"></div>
 </section>
 </div>
+<script src="/jmuxer.js?token={{TOKEN}}"></script>
 <script>
 const T=new URLSearchParams(location.search).get('token')||'';
 const L=(navigator.language||'en').slice(0,2);const lang=['ar','de'].includes(L)?L:'en';
 if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}
 const I={
- device:['الجهاز','Device','Gerät'],apps:['التطبيقات','Apps','Apps'],remote:['التحكم','Remote','Fernbedienung'],screen:['الشاشة','Screen','Bildschirm'],
+ live:['مباشر','Live','Live'],device:['الجهاز','Device','Gerät'],apps:['التطبيقات','Apps','Apps'],remote:['التحكم','Remote','Fernbedienung'],screen:['الشاشة','Screen','Bildschirm'],
  asettings:['إعدادات أندرويد','Android settings','Android-Einstellungen'],shell:['Shell','Shell','Shell'],agent:['الوكيل والسجل','Agent & log','Agent & Protokoll'],
  system:['تطبيقات النظام','System apps','System-Apps'],reload:['تحديث','Reload','Neu laden'],installApk:['تثبيت ملف APK','Install an APK','APK installieren'],install:['تثبيت','Install','Installieren'],
  launch:['فتح','Open','Öffnen'],stop:['إيقاف','Stop','Stoppen'],clear:['مسح البيانات','Clear data','Daten löschen'],uninstall:['حذف','Uninstall','Deinstallieren'],
@@ -108,6 +127,13 @@ const I={
  model:['الطراز','Model','Modell'],android:['أندرويد','Android','Android'],screenS:['الشاشة','Screen','Bildschirm'],ram:['الذاكرة','RAM','RAM'],storage:['التخزين','Storage','Speicher'],
  battery:['البطارية','Battery','Akku'],uptime:['مدة التشغيل','Uptime','Laufzeit'],agentV:['إصدار الوكيل','Agent version','Agent-Version'],free:['متاح','free','frei'],
  newTokenMsg:['تم تجديد الرمز. سيتم فتح الرابط الجديد.','Token renewed. Opening the new link.','Token erneuert. Neuer Link wird geöffnet.'],uploading:['جارٍ الرفع والتثبيت…','Uploading and installing…','Hochladen und installieren…']
+,
+ connecting:['جارٍ الاتصال…','Connecting…','Verbinde…'],waitConsent:['اضغط «ابدأ الآن» على شاشة الجهاز (مرة واحدة). إن كانت خدمة التحكم مفعّلة يُضغط تلقائياً.','Press "Start now" on the device screen (once). With control enabled it is pressed automatically.','„Jetzt starten“ am Gerät drücken (einmalig). Mit aktiver Steuerung geschieht das automatisch.'],
+ askScreen:['طلب البث','Request screen','Bild anfordern'],fullscreen:['ملء الشاشة','Fullscreen','Vollbild'],quality:['الجودة','Quality','Qualität'],low:['منخفضة','Low','Niedrig'],medium:['متوسطة','Medium','Mittel'],high:['عالية','High','Hoch'],
+ snapshot:['حفظ لقطة','Save picture','Bild speichern'],noControl:['التحكم غير مفعّل على الجهاز. فعّله من تبويب «الوكيل» أو من شاشة الجهاز.','Control is off on the device. Enable it in the Agent tab or on the device screen.','Steuerung am Gerät aus. Im Agent-Tab oder am Gerät aktivieren.'],
+ enableControl:['تفعيل التحكم','Enable control','Steuerung aktivieren'],liveHint:['انقر على الصورة = نقرة على الجهاز، اسحب = سحب. لوحة المفاتيح: الأسهم، Enter = OK، Esc = رجوع، H = الرئيسية، مسافة = تشغيل/إيقاف.','Click = tap, drag = swipe. Keyboard: arrows, Enter = OK, Esc = back, H = home, Space = play/pause.','Klick = Tippen, Ziehen = Wischen. Tastatur: Pfeile, Enter = OK, Esc = Zurück, H = Home, Leertaste = Play/Pause.'],
+ noMse:['هذا المتصفح لا يدعم تشغيل البث (MediaSource). استخدم Chrome أو Edge أو Firefox أو Safari حديث.','This browser cannot play the stream (no MediaSource). Use a recent Chrome, Edge, Firefox or Safari.','Dieser Browser kann den Stream nicht abspielen (kein MediaSource).'],
+ control:['التحكم','Control','Steuerung'],screenSt:['البث','Screen','Bild'],drm:['ملاحظة: التطبيقات المحمية (نتفليكس وغيرها) تظهر سوداء في البث، وهذا قيد من النظام.','Note: protected apps (Netflix etc.) show black in the stream; that is a system limit.','Hinweis: geschützte Apps (Netflix usw.) erscheinen schwarz.']
 };
 const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -116,25 +142,84 @@ const q=p=>p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T);
 async function api(p,opt){const r=await fetch(q(p),opt);const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
 const post=(p,o)=>api(p,{method:'POST',body:JSON.stringify(o)});
 function st(m,bad){$('st').textContent=m;$('st').style.color=bad?'var(--bad)':''}
-async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&r.via==='confirm-on-device'||r&&r.via==='installer'?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+e.message,true)}}
+async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&(r.via==='confirm-on-device'||r.via==='installer')?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+e.message,true)}}
 const fmtB=n=>n>1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
 
 // tabs
-const tabs=['device','apps','remote','screen','asettings','shell','agent'];let cur='';
+const tabs=['live','apps','device','asettings','shell','agent'];let cur='';
 function show(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ if(k==='live')liveStart();else liveStop();
  if(k==='device')loadInfo();if(k==='apps'&&!apps.length)loadApps();if(k==='asettings'&&!sdata)loadS();if(k==='agent'&&!window._schema)loadAgent()}
 tabs.forEach(k=>{const b=document.createElement('button');b.textContent=t(k);b.dataset.k=k;b.onclick=()=>show(k);$('tabs').appendChild(b)});
 
-// device
-async function loadInfo(){try{const d=await api('/api/info');$('plat').textContent=d.platform;
- const a=d.adb.state;$('adb').textContent='ADB: '+a;$('adb').className='badge '+(a==='ok'?'ok':a==='unknown'||a==='connecting'?'':'bad');
- $('title').textContent=d.manufacturer+' '+d.model;
- const rows=[[t('model'),d.manufacturer+' '+d.model+' ('+d.device+')'],[t('android'),d.android+' / API '+d.sdk],[t('screenS'),d.screen.w+'×'+d.screen.h+' @'+d.screen.dpi+'dpi'],
+// header + device
+function badges(d){$('plat').textContent=d.platform;const a=d.adb.state;$('adb').textContent='ADB: '+a;$('adb').className='badge '+(a==='ok'?'ok':a==='unknown'||a==='connecting'?'':'bad');
+ const c=d.control&&d.control.accessibility;$('ctl').textContent=t('control')+': '+(c?'✓':'✗');$('ctl').className='badge '+(c?'ok':'bad');$('enableCtl').classList.toggle('hide',!!c);
+ $('title').textContent=d.manufacturer+' '+d.model}
+async function loadInfo(){try{const d=await api('/api/info');badges(d);const a=d.adb.state;
+ const rows=[[t('model'),d.manufacturer+' '+d.model+' ('+d.device+')'],[t('android'),d.android+' / API '+d.sdk],[t('screenS'),d.res.w+'×'+d.res.h+' @'+d.res.dpi+'dpi'],
   [t('ram'),fmtB(d.ram.free)+' '+t('free')+' / '+fmtB(d.ram.total)],[t('storage'),fmtB(d.storage.free)+' '+t('free')+' / '+fmtB(d.storage.total)],
-  [t('uptime'),Math.floor(d.uptimeSec/3600)+' h '+Math.floor(d.uptimeSec%3600/60)+' min'],[t('agentV'),d.agent.version+' ('+d.agent.build+')'],['ADB',a+(d.adb.error?' — '+d.adb.error:'')],['ABI',d.abi]];
+  [t('uptime'),Math.floor(d.uptimeSec/3600)+' h '+Math.floor(d.uptimeSec%3600/60)+' min'],[t('agentV'),d.agent.version+' ('+d.agent.build+')'],
+  [t('control'),d.control.accessibility?'✓':'✗'],[t('screenSt'),d.screen.state+(d.screen.error?' — '+d.screen.error:'')],['ADB',a+(d.adb.error?' — '+d.adb.error:'')],['ABI',d.abi]];
  if(d.battery)rows.splice(5,0,[t('battery'),d.battery.percent+'%'+(d.battery.plugged?' ⚡':'')]);
  $('info').innerHTML='';rows.forEach(([k,v])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span class="k"></span><span class="v"></span>';r.children[0].textContent=k;r.children[1].textContent=v;$('info').appendChild(r)})}catch(e){st(e.message,true)}}
+document.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{if(b.dataset.power==='reboot'&&!confirm(t('sure')))return;act(()=>post('/api/power',{action:b.dataset.power}))});
+
+// live view: one WebSocket carries H.264 frames out and remote input in
+let ws=null,jm=null,jmReady=false,pend=[],frames=0,lastFps=0,fpsT=Date.now(),live={},wantLive=false,retry=null;
+const vid=$('vid');
+['low','medium','high'].forEach((v,i)=>$('qual').options[i].textContent=t('quality')+': '+t(v));
+function vmsg(m){$('vmsg').textContent=m||''}
+function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false}
+function liveStart(){wantLive=true;if(ws)return;
+ if(!window.MediaSource&&!window.ManagedMediaSource){vmsg(t('noMse'))}
+ vmsg(t('connecting'));
+ // create the muxer first and hold frames until MediaSource is open (avoids a start-up race)
+ jmReady=false;pend=[];
+ jm=new JMuxer({node:vid,mode:'video',flushingTime:0,fps:30,maxDelay:200,debug:false,
+  onReady:()=>{jmReady=true;for(const f of pend)jm.feed(f);pend=[]},onError:()=>{send({type:'keyframe'})}});
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?token='+encodeURIComponent(T));ws.binaryType='arraybuffer';
+ ws.onmessage=e=>{
+  if(typeof e.data==='string'){const o=JSON.parse(e.data);
+   if(o.type==='status'){live=o;if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
+    $('enableCtl').classList.toggle('hide',!!o.control);
+    if(o.screen==='waiting_consent')vmsg(t('waitConsent'));else if(o.screen==='off'&&o.error)vmsg(o.error);else if(frames>0)vmsg('')}
+   else if(o.type==='input'&&!o.ok)st('✗ '+(o.error||t('fail')),true);
+   return}
+  const d=new Uint8Array(e.data);if(d.length<6)return;
+  const dur=(d[1]<<24)|(d[2]<<16)|(d[3]<<8)|d[4];
+  const f={video:d.subarray(5),duration:dur||33};
+  if(!jm)return;
+  if(jmReady)jm.feed(f);else{if(d[0]===1)pend=[];pend.push(f)}
+  frames++;if(frames===1)vmsg('')};
+ ws.onclose=()=>{ws=null;if(jm){try{jm.destroy()}catch(_){};jm=null}if(wantLive){vmsg(t('connecting'));clearTimeout(retry);retry=setTimeout(liveStart,2000)}};
+}
+function liveStop(){wantLive=false;if(ws){ws.close();ws=null}}
+setInterval(()=>{const now=Date.now();lastFps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
+ if(vid.buffered.length){const end=vid.buffered.end(vid.buffered.length-1);if(end-vid.currentTime>0.35)vid.currentTime=end-0.05}
+ if(vid.paused&&vid.readyState>1)vid.play().catch(()=>{})},1000);
+$('qual').onchange=()=>send({quality:$('qual').value});
+$('askScreen').onclick=()=>{if(!send({type:'consent'}))act(()=>post('/api/control',{action:'screen-consent'}))};
+$('fs').onclick=()=>{const s=$('stage');(s.requestFullscreen||s.webkitRequestFullscreen||(()=>{})).call(s)};
+$('snapBtn').onclick=()=>{if(!vid.videoWidth)return;const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);
+ const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='screen-'+Date.now()+'.png';a.click()};
+function input(o){if(!send(o))act(()=>post('/api/input',o))}
+const key=k=>input({key:k});
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>key(b.dataset.key));
+$('sendTxt').onclick=()=>{const v=$('txt').value;if(v){input({text:v});$('txt').value=''}};
+$('txt').onkeydown=e=>{if(e.key==='Enter')$('sendTxt').click()};
+$('enableCtl').onclick=()=>act(()=>post('/api/control',{action:'enable'}));
+// pointer -> tap / swipe, in coordinates relative to the shown video (object-fit: contain)
+function rel(e){const r=vid.getBoundingClientRect(),vw=vid.videoWidth||16,vh=vid.videoHeight||9;const s=Math.min(r.width/vw,r.height/vh);
+ const w=vw*s,h=vh*s,x0=r.left+(r.width-w)/2,y0=r.top+(r.height-h)/2;const x=(e.clientX-x0)/w,y=(e.clientY-y0)/h;return(x<0||y<0||x>1||y>1)?null:[x,y]}
+let down=null;
+vid.addEventListener('pointerdown',e=>{down={p:rel(e),t:Date.now()};e.preventDefault()});
+vid.addEventListener('pointerup',e=>{if(!down||!down.p)return;const p=rel(e)||down.p;const dt=Date.now()-down.t;
+ const dx=Math.abs(p[0]-down.p[0]),dy=Math.abs(p[1]-down.p[1]);
+ if(dx<0.01&&dy<0.01)input(dt>600?{swipeN:[p[0],p[1],p[0],p[1],dt]}:{tapN:p});else input({swipeN:[down.p[0],down.p[1],p[0],p[1],Math.min(Math.max(dt,80),1500)]});down=null});
+const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK',h:'HOME',H:'HOME',' ':'MEDIA_PLAY_PAUSE','+':'VOLUME_UP','-':'VOLUME_DOWN',m:'VOLUME_MUTE'};
+document.addEventListener('keydown',e=>{if(cur!=='live')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=kmap[e.key];if(k){e.preventDefault();key(k)}});
 
 // apps
 let apps=[];
@@ -155,21 +240,6 @@ $('doInstall').onclick=()=>{const f=$('apk').files[0];if(!f)return;const x=new X
  x.onloadend=()=>{$('prog').classList.add('hide');$('doInstall').disabled=false;let r={};try{r=JSON.parse(x.responseText)}catch(e){}
   if(x.status===200&&r.ok){st('✓ '+t('done')+' — '+(r.output||'')+(r.via==='installer'?' — '+t('confirmOnDevice'):''));loadApps()}else st('✗ '+t('fail')+': '+(r.output||r.error||x.status),true)};
  x.send(f)};
-
-// remote
-const key=(k,long)=>act(()=>post('/api/input',{key:k,long:!!long}));
-document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>key(b.dataset.key));
-document.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{if(b.dataset.power==='reboot'&&!confirm(t('sure')))return;act(()=>post('/api/power',{action:b.dataset.power}))});
-$('sendTxt').onclick=()=>{const v=$('txt').value;if(v)act(()=>post('/api/input',{text:v})).then(r=>{if(r)$('txt').value=''})};
-const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK'};
-document.addEventListener('keydown',e=>{if(cur!=='remote'&&cur!=='screen')return;if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const k=kmap[e.key];if(k){e.preventDefault();key(k).then(()=>cur==='screen'&&snap())}});
-
-// screen
-let shotUrl='',shotW=0,timer=null,busy=false;
-async function snap(){if(busy)return;busy=true;try{const r=await fetch(q('/api/screenshot'));if(!r.ok)throw new Error(await r.text());const b=await r.blob();
- if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);$('shot').src=shotUrl;$('saveShot').href=shotUrl}catch(e){st(e.message,true)}busy=false}
-$('snap').onclick=snap;$('auto').onchange=()=>{clearInterval(timer);if($('auto').checked)timer=setInterval(()=>cur==='screen'&&snap(),2000)};
-$('shot').onclick=e=>{const im=$('shot');const x=Math.round(e.offsetX*im.naturalWidth/im.clientWidth),y=Math.round(e.offsetY*im.naturalHeight/im.clientHeight);act(()=>post('/api/input',{tap:[x,y]})).then(()=>setTimeout(snap,400))};
 
 // android settings
 let sdata=null;
@@ -208,8 +278,11 @@ function addLog(raw){let o;try{o=JSON.parse(raw)}catch(e){return}const d=documen
 $('clr').onclick=()=>logEl.innerHTML='';$('dl').href=q('/download');
 async function loadAgent(){window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
 $('adbTest').onclick=()=>act(()=>post('/api/adb',{action:'test'})).then(loadInfo);
+$('ctlEnable').onclick=()=>act(()=>post('/api/control',{action:'enable'})).then(loadInfo);
 $('adbReset').onclick=()=>{if(confirm(t('sure')))act(()=>post('/api/adb',{action:'reset-key'}))};
 $('rotate').onclick=async()=>{if(!confirm(t('sure')))return;const r=await act(()=>post('/api/token',{}));if(r&&r.token){alert(t('newTokenMsg'));location.href='/?token='+r.token}};
 
-show('device');
+
+(async()=>{try{badges(await api('/api/info'))}catch(e){}})();
+show('live');
 </script></body></html>

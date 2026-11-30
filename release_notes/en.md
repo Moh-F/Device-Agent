@@ -1,1 +1,1 @@
-First version of Device Agent: full control of this device from a browser (apps, install/uninstall, remote keys, screenshot, Android settings).
+Version 0.2: new look, live screen in the browser with a full remote (no ADB needed), access from anywhere via Tailscale.

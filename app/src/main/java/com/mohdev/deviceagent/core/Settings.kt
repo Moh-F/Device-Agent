@@ -27,22 +27,22 @@ object Schema {
     private val gAgent = Tri("الوكيل", "Agent", "Agent")
 
     val presets = listOf(
-        "emerald" to Tri("زمردي", "Emerald", "Smaragd"),
-        "night" to Tri("ليلي", "Night", "Nacht"),
-        "gold" to Tri("ذهبي", "Black & gold", "Schwarz-Gold"),
+        "midnight" to Tri("منتصف الليل", "Midnight", "Mitternacht"),
+        "ocean" to Tri("محيط", "Ocean", "Ozean"),
+        "graphite" to Tri("غرافيت", "Graphite", "Graphit"),
         "light" to Tri("فاتح", "Light", "Hell"),
     )
 
     val fields: List<Field> = listOf(
         // Appearance (extend with your app's own fields; the TV panel and the phone page are generated from this list)
-        FChoice("preset", gColors, Tri("نمط جاهز (يغيّر الألوان)", "Preset (sets the colors)", "Vorlage (setzt Farben)"), "emerald", presets),
-        FColor("bgColor", gColors, Tri("لون الخلفية 1", "Background 1", "Hintergrund 1"), "#06231B"),
-        FColor("bg2Color", gColors, Tri("لون الخلفية 2", "Background 2", "Hintergrund 2"), "#0B3D2E"),
+        FChoice("preset", gColors, Tri("نمط جاهز (يغيّر الألوان)", "Preset (sets the colors)", "Vorlage (setzt Farben)"), "midnight", presets),
+        FColor("bgColor", gColors, Tri("لون الخلفية 1", "Background 1", "Hintergrund 1"), "#0B1220"),
+        FColor("bg2Color", gColors, Tri("لون الخلفية 2", "Background 2", "Hintergrund 2"), "#13264A"),
         FBool("bgGradient", gColors, Tri("تدرّج الخلفية", "Background gradient", "Hintergrundverlauf"), true),
-        FColor("textColor", gColors, Tri("لون النص", "Text color", "Textfarbe"), "#FFFFFF"),
-        FColor("mutedColor", gColors, Tri("لون النص الثانوي", "Secondary text", "Sekundärtext"), "#9FBFB3"),
-        FColor("accentColor", gColors, Tri("لون التمييز", "Accent color", "Akzentfarbe"), "#E8C766"),
-        FInt("titleSize", gSizes, Tri("حجم العنوان", "Title size", "Titelgröße"), 64, 20, 200, 4, "sp"),
+        FColor("textColor", gColors, Tri("لون النص", "Text color", "Textfarbe"), "#F1F5F9"),
+        FColor("mutedColor", gColors, Tri("لون النص الثانوي", "Secondary text", "Sekundärtext"), "#94A3B8"),
+        FColor("accentColor", gColors, Tri("لون التمييز", "Accent color", "Akzentfarbe"), "#22D3EE"),
+        FInt("titleSize", gSizes, Tri("حجم العنوان", "Title size", "Titelgröße"), 40, 20, 200, 4, "sp"),
         FInt("screenPad", gLayout, Tri("هامش الشاشة (Overscan)", "Screen margin (overscan)", "Bildschirmrand (Overscan)"), 48, 0, 200, 4, "dp"),
         FChoice("digits", gContent, Tri("شكل الأرقام", "Digits", "Ziffern"), "western",
             listOf("western" to Tri("0 1 2 3", "0 1 2 3", "0 1 2 3"), "arabic" to Tri("٠ ١ ٢ ٣", "٠ ١ ٢ ٣", "٠ ١ ٢ ٣"))),
@@ -57,6 +57,8 @@ object Schema {
             listOf("prompt" to Tri("اسألني", "Ask me", "Nachfragen"), "auto" to Tri("نزّل تلقائياً ثم اسأل", "Auto-download, then ask", "Auto-Download, dann fragen"))),
         FBool("lanServer", gAgent, Tri("التحكم بالجهاز من المتصفح (الشبكة المحلية)", "Browser control of this device (LAN)", "Gerätesteuerung im Browser (LAN)"), true),
         FBool("autoStart", gAgent, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل", "Start the agent after reboot", "Agent nach Neustart starten"), true),
+        FChoice("streamQuality", gAgent, Tri("جودة البث المباشر", "Live view quality", "Qualität der Live-Ansicht"), "medium",
+            listOf("low" to Tri("منخفضة (للإنترنت البطيء)", "Low (slow internet)", "Niedrig (langsames Internet)"), "medium" to Tri("متوسطة 720p", "Medium 720p", "Mittel 720p"), "high" to Tri("عالية 1080p", "High 1080p", "Hoch 1080p"))),
         FBool("allowShell", gAgent, Tri("السماح بأوامر Shell حرّة (للخبراء)", "Allow free shell commands (experts)", "Freie Shell-Befehle erlauben (Experten)"), false),
     )
 
@@ -82,15 +84,15 @@ object Schema {
 
     /** Color palette the TV remote cycles through (any hex is possible from the phone page). */
     val palette = listOf(
-        "#FFFFFF", "#000000", "#06231B", "#0B3D2E", "#0F172A", "#1E293B", "#E8C766", "#F59E0B",
+        "#FFFFFF", "#000000", "#0B1220", "#13264A", "#0F172A", "#1E293B", "#22D3EE", "#F59E0B",
         "#10B981", "#34D399", "#38BDF8", "#818CF8", "#F472B6", "#EF4444", "#9FBFB3", "#6F8F83",
     )
 
     val presetColors: Map<String, Map<String, String>> = mapOf(
-        "emerald" to mapOf("bgColor" to "#06231B", "bg2Color" to "#0B3D2E", "cardColor" to "#FFFFFF", "textColor" to "#FFFFFF", "mutedColor" to "#9FBFB3", "accentColor" to "#E8C766", "passedColor" to "#6F8F83"),
-        "night" to mapOf("bgColor" to "#0B1020", "bg2Color" to "#1B2440", "cardColor" to "#FFFFFF", "textColor" to "#F1F5F9", "mutedColor" to "#94A3B8", "accentColor" to "#38BDF8", "passedColor" to "#64748B"),
-        "gold" to mapOf("bgColor" to "#000000", "bg2Color" to "#1A1405", "cardColor" to "#E8C766", "textColor" to "#F5E6B3", "mutedColor" to "#A8924A", "accentColor" to "#FFD54A", "passedColor" to "#7A6A33"),
-        "light" to mapOf("bgColor" to "#F8FAFC", "bg2Color" to "#E2E8F0", "cardColor" to "#0F172A", "textColor" to "#0F172A", "mutedColor" to "#475569", "accentColor" to "#047857", "passedColor" to "#94A3B8"),
+        "midnight" to mapOf("bgColor" to "#0B1220", "bg2Color" to "#13264A", "textColor" to "#F1F5F9", "mutedColor" to "#94A3B8", "accentColor" to "#22D3EE"),
+        "ocean" to mapOf("bgColor" to "#042F3A", "bg2Color" to "#0E7490", "textColor" to "#ECFEFF", "mutedColor" to "#A5F3FC", "accentColor" to "#FDE68A"),
+        "graphite" to mapOf("bgColor" to "#111111", "bg2Color" to "#262626", "textColor" to "#FAFAFA", "mutedColor" to "#A3A3A3", "accentColor" to "#A78BFA"),
+        "light" to mapOf("bgColor" to "#F8FAFC", "bg2Color" to "#E2E8F0", "textColor" to "#0F172A", "mutedColor" to "#475569", "accentColor" to "#0E7490"),
     )
 }
 

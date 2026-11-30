@@ -62,10 +62,10 @@ private sealed class Item {
     class Action(val label: Tri, val run: () -> Unit) : Item()
 }
 
-private val PanelBg = Color(0xEE0E1317)
+private val PanelBg = Color(0xEE0B1220)
 private val Fg = Color(0xFFF1F5F2)
-private val Mut = Color(0xFF9FB0A8)
-private val Acc = Color(0xFFE8C766)
+private val Mut = Color(0xFF94A3B8)
+private val Acc = Color(0xFF22D3EE)
 
 /** Right-hand settings panel; changes apply live to the screen on the left. D-pad: up/down = move, left/right = change, OK = toggle. */
 @Composable

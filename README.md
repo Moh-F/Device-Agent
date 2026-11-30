@@ -5,8 +5,9 @@ token-protected control page on the home network, so the device can be fully con
 
 - Device info (model, Android version, screen, RAM, storage, battery, uptime)
 - Apps: list with icons, search, open, stop, clear data, enable/disable, uninstall, **install an APK from the browser**
-- Remote: D-pad, Back/Home/Menu, volume, media keys, typing text, sleep/wake/reboot
-- Screen: live screenshot, click on the picture = tap on the device
+- **Live screen** in the browser (H.264, low delay) with a full remote beside it: D-pad, OK, Back/Home/Recents,
+  volume, media keys, typing (any language), click/drag on the picture = tap/swipe on the device
+- Works at home and, through Tailscale, from anywhere
 - Android settings: browse and change `global` / `secure` / `system` settings
 - Optional free shell (off by default), agent settings (same schema as the on-screen panel) and live log
 
@@ -20,18 +21,28 @@ and runs shell-user commands (`pm`, `cmd package`, `settings`, `input`, `screenc
 Without ADB it falls back to what a normal app may do (install/uninstall with a confirmation on the screen, open apps).
 
 ## Setup on a device (once)
-1. Turn on developer options and **ADB debugging** (Fire TV: Settings > My Fire TV > Developer options > ADB debugging;
-   Android TV: Network debugging / USB debugging; phones: see below).
-2. Install the APK and open **Device Agent**. Accept **"Allow debugging?"** on the screen and tick **Always allow**.
-3. The screen shows `http://<ip>:8765/?token=...`. Open it in a browser on the same Wi-Fi.
+1. Install the APK (`adb install -r app-debug.apk`) and open **Device Agent**.
+2. **Control (keys, taps, typing):** on Fire TV run once from a computer
+   ```
+   adb shell pm grant com.mohdev.deviceagent android.permission.WRITE_SECURE_SETTINGS
+   adb shell appops set com.mohdev.deviceagent WRITE_SETTINGS allow
+   ```
+   The agent then switches its own accessibility service on (also after updates). On phones / Google TV you can
+   instead press **Enable control** on the agent screen and switch "Device Agent" on in the accessibility settings.
+3. **Live screen:** the first time, press **Start now** on the device (Android 7-9: tick "don't show again").
+   With control enabled the agent presses it itself. Android 14+ asks again after each restart of the agent (system rule).
+4. Scan the QR code on the screen with your phone, or open the address in any browser on the same network.
 
-**Fire TV:** Amazon blocks the agent's own ADB connection (`EOFException`). Without ADB the agent still shows info,
-lists apps, installs/uninstalls with a confirmation on the TV and reads settings. To let it change settings, run once from a computer:
-`adb shell pm grant com.mohdev.deviceagent android.permission.WRITE_SECURE_SETTINGS` and
-`adb shell appops set com.mohdev.deviceagent WRITE_SETTINGS allow`. Full control (keys, screenshot) on Fire TV comes from the network ADB hub.
+### From outside the home (Tailscale)
+Install Tailscale on the device (Google Play on Google TV/phones; on Fire TV sideload the Tailscale Android TV APK)
+and on your phone/laptop, sign in to the same account. The agent screen then shows a second QR code
+"from anywhere via Tailscale" (`http://100.x.y.z:8765/...`). Traffic is end-to-end encrypted by Tailscale.
 
-**Phones (Android 11+):** port 5555 is only open after `adb tcpip 5555` from a computer (again after every reboot).
-Wireless-debugging pairing (TLS) is not supported yet.
+### Limits
+- Protected video (Netflix, Prime, Disney+) appears black in the live picture (Android blocks capturing it).
+- D-pad without ADB moves the focus between on-screen elements; a few apps (games, some players) may ignore it.
+- Fire TV blocks the agent's own ADB connection (`EOFException`): everything above works without it.
+- Phones (Android 11+): self-ADB on port 5555 only after `adb tcpip 5555` from a computer (optional now).
 
 ## Security
 - Reachable only from private (LAN) addresses and only with the 24-character token; renew it in the agent settings.

@@ -71,6 +71,25 @@ object Cmd {
         out.lineSequence().map { it.trim() }.filter { it.startsWith("package:") }
             .map { it.removePrefix("package:").substringAfterLast('=') }.filter { validPkg(it) }.toList()
 
+    /**
+     * Clients allowed to reach the agent: loopback, private LAN (10/8, 172.16/12, 192.168/16), link-local,
+     * Tailscale / CGNAT (100.64.0.0/10) and IPv6 unique-local (fc00::/7, Tailscale uses fd7a:115c:a1e0::/48).
+     */
+    fun allowedClient(a: ByteArray): Boolean {
+        fun u(i: Int) = a[i].toInt() and 0xff
+        if (a.size == 16) {
+            val mapped = (0 until 10).all { a[it].toInt() == 0 } && u(10) == 0xff && u(11) == 0xff
+            if (mapped) return allowedClient(a.copyOfRange(12, 16))
+            if ((0 until 15).all { a[it].toInt() == 0 } && u(15) == 1) return true      // ::1
+            return (u(0) and 0xfe) == 0xfc || (u(0) == 0xfe && (u(1) and 0xc0) == 0x80) // ULA, link-local
+        }
+        if (a.size != 4) return false
+        return u(0) == 127 || u(0) == 10 || (u(0) == 172 && u(1) in 16..31) || (u(0) == 192 && u(1) == 168) ||
+            (u(0) == 169 && u(1) == 254) || (u(0) == 100 && (u(1) and 0xc0) == 64)
+    }
+
+    fun isTailscale(a: ByteArray): Boolean = a.size == 4 && (a[0].toInt() and 0xff) == 100 && (a[1].toInt() and 0xc0) == 64
+
     /** Standard base64 (no line breaks). java.util.Base64 needs API 26; minSdk is 24. */
     fun base64(b: ByteArray): String {
         val a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"

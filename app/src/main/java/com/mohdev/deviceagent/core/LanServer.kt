@@ -32,9 +32,13 @@ object LanServer {
     private var token = ""
     private var page = ""
 
-    /** Shown in the settings panel while running. */
+    /** Shown on the agent screen while running. */
     var url by mutableStateOf("")
         private set
+    /** Same page over Tailscale (works from anywhere) when Tailscale runs on this device. */
+    var remoteUrl by mutableStateOf("")
+        private set
+    private var jmuxer = ByteArray(0)
 
     val running get() = server != null
 
@@ -58,7 +62,7 @@ object LanServer {
         if (!::app.isInitialized) return ""
         token = newToken()
         app.getSharedPreferences("agent", Context.MODE_PRIVATE).edit().putString("token", token).apply()
-        server?.let { url = "http://${localIp() ?: "?"}:${it.localPort}/?token=$token" }
+        refreshUrls()
         AppLog.i("lan", "token renewed")
         return token
     }
@@ -74,7 +78,8 @@ object LanServer {
                 .replace("{{APP_NAME}}", ctx.getString(com.mohdev.deviceagent.R.string.app_name).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", ""))
             val s = runCatching { ServerSocket(PORT) }.getOrElse { AppLog.w("lan", "port $PORT busy, using a random one"); ServerSocket(0) }
             server = s
-            url = "http://${localIp() ?: "?"}:${s.localPort}/?token=$token"
+            jmuxer = ctx.assets.open("jmuxer.min.js").use { it.readBytes() }
+            refreshUrls()
             pool.execute { acceptLoop(s) }
             AppLog.i("lan", "started on port ${s.localPort}")
         }.onFailure { AppLog.e("lan", "start failed", it); stop() }
@@ -83,14 +88,23 @@ object LanServer {
     fun stop() {
         runCatching { server?.close() }
         server = null
-        url = ""
+        url = ""; remoteUrl = ""
         AppLog.i("lan", "stopped")
     }
 
-    private fun localIp(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
-            .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
-    }.getOrNull()
+    private fun v4(): List<Inet4Address> = runCatching {
+        NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp }.flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
+    }.getOrDefault(emptyList())
+
+    private fun localIp(): String? = v4().firstOrNull { it.isSiteLocalAddress }?.hostAddress
+    private fun tailscaleIp(): String? = v4().firstOrNull { Cmd.isTailscale(it.address) }?.hostAddress
+
+    /** Re-reads the addresses (Wi-Fi change, Tailscale connected later). */
+    fun refreshUrls() {
+        val s = server ?: return
+        url = "http://${localIp() ?: "?"}:${s.localPort}/?token=$token"
+        remoteUrl = tailscaleIp()?.let { "http://$it:${s.localPort}/?token=$token" } ?: ""
+    }
 
     private fun acceptLoop(s: ServerSocket) {
         while (!s.isClosed) {
@@ -124,7 +138,7 @@ object LanServer {
         sock.soTimeout = 15_000
         val addr: InetAddress = sock.inetAddress
         val out = sock.getOutputStream()
-        if (!(addr.isLoopbackAddress || addr.isSiteLocalAddress)) {
+        if (!Cmd.allowedClient(addr.address)) {
             send(out, 403, "text/plain", "Forbidden".toByteArray()); return
         }
         val input = BufferedInputStream(sock.getInputStream())
@@ -161,7 +175,7 @@ object LanServer {
         }
         val json = "application/json; charset=utf-8"
         when {
-            method == "GET" && path == "/" -> send(out, 200, "text/html; charset=utf-8", page.toByteArray())
+            method == "GET" && path == "/" -> send(out, 200, "text/html; charset=utf-8", page.replace("{{TOKEN}}", token).toByteArray())
             method == "GET" && path == "/api/schema" -> send(out, 200, json, Settings.schemaJson().toByteArray())
             method == "GET" && path == "/api/settings" -> send(out, 200, json, Settings.toJson().toString().toByteArray())
             method == "POST" && path == "/api/settings" -> {
@@ -180,6 +194,8 @@ object LanServer {
             method == "GET" && path == "/download" ->
                 send(out, 200, "text/plain; charset=utf-8", AppLog.readAll().toByteArray(), "Content-Disposition: attachment; filename=\"app.log\"\r\n")
             method == "GET" && path == "/stream" -> stream(sock, out)
+            method == "GET" && path == "/jmuxer.js" -> send(out, 200, "application/javascript; charset=utf-8", jmuxer)
+            method == "GET" && path == "/ws" && headers["upgrade"].equals("websocket", true) -> live(sock, input, out, headers["sec-websocket-key"] ?: return)
             else -> send(out, 404, "text/plain", "Not found".toByteArray())
         }
     }
@@ -199,6 +215,62 @@ object LanServer {
             }
         } finally {
             AppLog.removeListener(l)
+        }
+    }
+
+    /**
+     * Live view + remote control over one WebSocket: binary frames out (H.264, see ScreenStream.frameMessage),
+     * JSON text in ({"key":..}, {"tapN":..}, {"text":..}, {"quality":"low|medium|high"}), JSON status out.
+     */
+    private fun live(sock: Socket, input: BufferedInputStream, out: OutputStream, key: String) {
+        sock.soTimeout = 0
+        sock.tcpNoDelay = true
+        out.write(Ws.handshake(key)); out.flush()
+        val lock = Any()
+        fun text(o: JSONObject) = synchronized(lock) { Ws.write(out, Ws.TEXT, o.toString().toByteArray()) }
+        val viewer = ScreenStream.Viewer()
+        val st = ScreenStream.join(viewer)
+        AppLog.i("live", "viewer joined (${ScreenStream.viewerCount()})")
+        fun status() = JSONObject().put("type", "status").put("screen", ScreenStream.state.name.lowercase())
+            .put("w", ScreenStream.width).put("h", ScreenStream.height).put("realW", ScreenStream.realW).put("realH", ScreenStream.realH)
+            .put("control", Control.serviceOn).put("adb", DeviceShell.state.name.lowercase()).put("error", ScreenStream.lastError)
+            .put("quality", Settings.str("streamQuality"))
+        text(status().put("screen", st.name.lowercase()))
+        val writer = pool.submit(Runnable {
+            var lastStatus = 0L
+            try {
+                while (!viewer.closed && !sock.isClosed) {
+                    val f = viewer.queue.poll(1, java.util.concurrent.TimeUnit.SECONDS)
+                    if (f != null) synchronized(lock) { Ws.write(out, Ws.BINARY, f) }
+                    if (System.currentTimeMillis() - lastStatus > 2000) { lastStatus = System.currentTimeMillis(); text(status()) }
+                }
+            } catch (_: Exception) { viewer.closed = true }
+        })
+        try {
+            while (!viewer.closed) {
+                val fr = Ws.read(input, 65_536) ?: break
+                when (fr.opcode) {
+                    Ws.CLOSE -> break
+                    Ws.PING -> synchronized(lock) { Ws.write(out, Ws.PONG, fr.payload) }
+                    Ws.TEXT -> {
+                        val o = runCatching { JSONObject(String(fr.payload, Charsets.UTF_8)) }.getOrNull() ?: continue
+                        when {
+                            o.has("quality") -> { val q = o.optString("quality"); main.post { Settings.set("streamQuality", q); ScreenStream.restart() } }
+                            o.optString("type") == "keyframe" -> ScreenStream.requestKeyFrame()
+                            o.optString("type") == "consent" -> ScreenStream.requestConsent()
+                            else -> {
+                                val r = Control.input(o)
+                                text(JSONObject().put("type", "input").put("ok", r.ok).put("via", r.via).put("error", r.msg))
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            ScreenStream.leave(viewer)
+            writer.cancel(true)
+            AppLog.i("live", "viewer left (${ScreenStream.viewerCount()})")
         }
     }
 }

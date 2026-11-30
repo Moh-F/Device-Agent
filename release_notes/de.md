@@ -1,1 +1,1 @@
-Erste Version des Geräte-Agenten: volle Steuerung dieses Geräts im Browser (Apps, Installieren/Deinstallieren, Tasten, Screenshot, Android-Einstellungen).
+Version 0.2: neues Design, Live-Bild im Browser mit voller Fernbedienung (ohne ADB), Zugriff von überall über Tailscale.

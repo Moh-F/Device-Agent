@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Device Agent</string>
+    <string name="control_service_desc">Lets you control this device from your own browser (remote keys, taps, typing). Nothing is collected or sent anywhere else.</string>
 </resources>

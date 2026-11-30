@@ -76,6 +76,7 @@ object DeviceApi {
             post && r.path == "/api/power" -> power(r.json())
             post && r.path == "/api/shell" -> shell(r.json())
             post && r.path == "/api/adb" -> adb(r.json())
+            post && r.path == "/api/control" -> controlAction(r.json())
             else -> null
         }
     }
@@ -101,7 +102,7 @@ object DeviceApi {
         val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         @Suppress("DEPRECATION") val display = wm.defaultDisplay
         display.getRealMetrics(dm)
-        o.put("screen", JSONObject().put("w", dm.widthPixels).put("h", dm.heightPixels).put("dpi", dm.densityDpi))
+        o.put("res", JSONObject().put("w", dm.widthPixels).put("h", dm.heightPixels).put("dpi", dm.densityDpi))
         val mi = ActivityManager.MemoryInfo()
         (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
         o.put("ram", JSONObject().put("total", mi.totalMem).put("free", mi.availMem))
@@ -114,6 +115,9 @@ object DeviceApi {
             }
         }
         o.put("adb", JSONObject().put("state", DeviceShell.state.name.lowercase()).put("error", DeviceShell.lastError))
+        o.put("control", JSONObject().put("accessibility", Control.serviceOn).put("canSelfEnable", Control.canEnableSelf()))
+        o.put("screen", JSONObject().put("state", ScreenStream.state.name.lowercase()).put("viewers", ScreenStream.viewerCount()).put("error", ScreenStream.lastError))
+        o.put("display", JSONObject().put("w", dm.widthPixels).put("h", dm.heightPixels))
         return o
     }
 
@@ -294,15 +298,8 @@ object DeviceApi {
     // --------------------------------------------------------------- input
 
     private fun input(b: JSONObject): Resp {
-        val cmd = when {
-            b.has("key") -> Cmd.keyArg(b.optString("key"))?.let { (if (b.optBoolean("long")) "input keyevent --longpress " else "input keyevent ") + it }
-            b.has("text") -> Cmd.inputText(b.optString("text"))
-            b.has("tap") -> b.optJSONArray("tap")?.takeIf { it.length() == 2 }?.let { "input tap ${it.getInt(0)} ${it.getInt(1)}" }
-            b.has("swipe") -> b.optJSONArray("swipe")?.takeIf { it.length() == 5 }?.let { a -> "input swipe " + (0 until 5).joinToString(" ") { a.getInt(it).toString() } }
-            else -> null
-        } ?: return Resp.err("bad input (key, text [ASCII], tap [x,y] or swipe [x1,y1,x2,y2,ms])")
-        val (rc, out) = DeviceShell.shell(cmd)
-        return Resp.json(JSONObject().put("ok", rc == 0).put("output", out))
+        val r = Control.input(b)
+        return Resp.json(JSONObject().put("ok", r.ok).put("via", r.via).put("error", r.msg), if (r.ok) 200 else 503)
     }
 
     private fun screenshot(): Resp {
@@ -331,6 +328,13 @@ object DeviceApi {
         AppLog.i("api", "shell: ${cmd.take(80)}")
         val (rc, out) = DeviceShell.shell(cmd)
         return Resp.json(JSONObject().put("ok", rc == 0).put("rc", rc).put("output", out.take(1 shl 20)))
+    }
+
+    private fun controlAction(b: JSONObject): Resp = when (b.optString("action")) {
+        "enable" -> Resp.json(JSONObject().put("ok", Control.enableSelfIfPermitted() || Control.openSettings()).put("on", Control.serviceOn))
+        "screen-consent" -> { ScreenStream.requestConsent(); Resp.ok() }
+        "screen-stop" -> { ScreenStream.release(); Resp.ok() }
+        else -> Resp.err("action: enable, screen-consent or screen-stop")
     }
 
     private fun adb(b: JSONObject): Resp {

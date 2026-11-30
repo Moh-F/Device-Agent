@@ -14,6 +14,7 @@ import android.os.IBinder
 import androidx.core.content.ContextCompat
 import com.mohdev.deviceagent.core.AppLog
 import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
 
 /** Keeps the LAN control server alive while the agent's screen is not in front (foreground service). */
@@ -33,11 +34,20 @@ class AgentService : Service() {
         val n = b.setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(getString(R.string.app_name))
             .setContentText(LanServer.address()).setContentIntent(open).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)
+        // Android 10+: screen capture is only allowed from a foreground service of type mediaProjection
+        ScreenStream.promote = {
+            when {
+                Build.VERSION.SDK_INT >= 34 -> startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                Build.VERSION.SDK_INT >= 29 -> startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        ScreenStream.release()
+        ScreenStream.promote = {}
         LanServer.stop()
         super.onDestroy()
     }

@@ -1,7 +1,7 @@
 # Device Agent LAN API (v1)
 
 Base: `http://<device-ip>:8765`. Every request needs the token: `?token=...` or header `X-Token: ...`.
-Only private-network clients are accepted. Responses are JSON (`{"ok":true,...}` / `{"ok":false,"error":"..."}`) unless noted.
+Only private-network and Tailscale (100.64.0.0/10, fd7a::/48) clients are accepted. Responses are JSON (`{"ok":true,...}` / `{"ok":false,"error":"..."}`) unless noted.
 CORS is open (`*`) so a central control page can call it; the token is still required.
 
 | Method | Path | Body / query | Notes |
@@ -14,9 +14,12 @@ CORS is open (`*`) so a central control page can call it; the token is still req
 | POST | `/api/install` | raw APK bytes, `Content-Length` | Via ADB (`cmd package install -S`); fallback: on-screen confirmation |
 | GET | `/api/android-settings` | `?ns=global\|secure\|system` | All keys |
 | POST | `/api/android-settings` | `{"ns","key","value"}` | No `value` = delete. Returns the new value |
-| POST | `/api/input` | `{"key":"HOME"\|26,"long"}` / `{"text"}` / `{"tap":[x,y]}` / `{"swipe":[x1,y1,x2,y2,ms]}` | |
+| POST | `/api/input` | `{"key":"HOME"\|26,"long"}` / `{"text"}` / `{"tap":[x,y]}` / `{"tapN":[0..1,0..1]}` / `{"swipe":[x1,y1,x2,y2,ms]}` / `{"swipeN":[...]}` | ADB if available, else accessibility service |
 | GET | `/api/screenshot` | | PNG |
 | POST | `/api/power` | `{"action":"sleep\|wake\|toggle\|reboot"}` | |
+| WS | `/ws` | | Live view + control. Out: binary `[1 key / 2 delta][u32 duration ms][H.264 Annex-B]`, JSON `{"type":"status",...}`. In: JSON input as `/api/input`, `{"quality":"low\|medium\|high"}`, `{"type":"keyframe"}`, `{"type":"consent"}` |
+| POST | `/api/control` | `{"action":"enable\|screen-consent\|screen-stop"}` | Control service / screen capture |
+| GET | `/jmuxer.js` | | MSE muxer used by the page (MIT, see docs/third-party) |
 | POST | `/api/shell` | `{"cmd"}` | Only when the agent setting "allowShell" is on |
 | POST | `/api/adb` | `{"action":"test\|reset-key"}` | |
 | POST | `/api/token` | | New token (old links stop working) |
