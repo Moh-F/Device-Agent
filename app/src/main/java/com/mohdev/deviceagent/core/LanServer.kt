@@ -96,6 +96,9 @@ object LanServer {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp }.flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
     }.getOrDefault(emptyList())
 
+    /** This device's private LAN IPv4 (used as target address by the relay). */
+    fun lanIp(): String? = localIp()
+
     private fun localIp(): String? = v4().firstOrNull { it.isSiteLocalAddress }?.hostAddress
     private fun tailscaleIp(): String? = v4().firstOrNull { Cmd.isTailscale(it.address) }?.hostAddress
 

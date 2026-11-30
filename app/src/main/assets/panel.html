@@ -155,13 +155,13 @@ tabs.forEach(k=>{const b=document.createElement('button');b.textContent=t(k);b.d
 
 // header + device
 function badges(d){$('plat').textContent=d.platform;const a=d.adb.state;$('adb').textContent='ADB: '+a;$('adb').className='badge '+(a==='ok'?'ok':a==='unknown'||a==='connecting'?'':'bad');
- const c=d.control&&d.control.accessibility;$('ctl').textContent=t('control')+': '+(c?'✓':'✗');$('ctl').className='badge '+(c?'ok':'bad');$('enableCtl').classList.toggle('hide',!!c);
+ const c=d.control&&(d.control.accessibility||d.control.relay);$('ctl').textContent=t('control')+': '+(c?'✓':'✗');$('ctl').className='badge '+(c?'ok':'bad');$('enableCtl').classList.toggle('hide',!!c);
  $('title').textContent=d.manufacturer+' '+d.model}
 async function loadInfo(){try{const d=await api('/api/info');badges(d);const a=d.adb.state;
  const rows=[[t('model'),d.manufacturer+' '+d.model+' ('+d.device+')'],[t('android'),d.android+' / API '+d.sdk],[t('screenS'),d.res.w+'×'+d.res.h+' @'+d.res.dpi+'dpi'],
   [t('ram'),fmtB(d.ram.free)+' '+t('free')+' / '+fmtB(d.ram.total)],[t('storage'),fmtB(d.storage.free)+' '+t('free')+' / '+fmtB(d.storage.total)],
   [t('uptime'),Math.floor(d.uptimeSec/3600)+' h '+Math.floor(d.uptimeSec%3600/60)+' min'],[t('agentV'),d.agent.version+' ('+d.agent.build+')'],
-  [t('control'),d.control.accessibility?'✓':'✗'],[t('screenSt'),d.screen.state+(d.screen.error?' — '+d.screen.error:'')],['ADB',a+(d.adb.error?' — '+d.adb.error:'')],['ABI',d.abi]];
+  [t('control'),d.control.accessibility?'✓':(d.control.relay?'✓ relay'+(d.control.relayError?' — '+d.control.relayError:''):'✗')],[t('screenSt'),d.screen.state+(d.screen.error?' — '+d.screen.error:'')],['ADB',a+(d.adb.error?' — '+d.adb.error:'')],['ABI',d.abi]];
  if(d.battery)rows.splice(5,0,[t('battery'),d.battery.percent+'%'+(d.battery.plugged?' ⚡':'')]);
  $('info').innerHTML='';rows.forEach(([k,v])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span class="k"></span><span class="v"></span>';r.children[0].textContent=k;r.children[1].textContent=v;$('info').appendChild(r)})}catch(e){st(e.message,true)}}
 document.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{if(b.dataset.power==='reboot'&&!confirm(t('sure')))return;act(()=>post('/api/power',{action:b.dataset.power}))});

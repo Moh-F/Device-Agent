@@ -34,6 +34,31 @@ object Cmd {
         return "input text " + q(t.replace("%", "\\%").replace(" ", "%s"))
     }
 
+    private val relayKeyRe = Regex("^input keyevent (--longpress )?(KEYCODE_[A-Z0-9_]{1,40}|[0-9]{1,3})$")
+    private val relayPosRe = Regex("^input (tap [0-9]{1,5} [0-9]{1,5}|swipe [0-9]{1,5} [0-9]{1,5} [0-9]{1,5} [0-9]{1,5} [0-9]{1,5})$")
+    private val relayTextRe = Regex("^input text '([^']|'\\\\''){1,1200}'$")
+
+    /** A relay only forwards the input commands the agent itself builds (keyevent, tap, swipe, quoted text). */
+    fun relayCommandOk(cmd: String): Boolean =
+        relayKeyRe.matches(cmd) || relayPosRe.matches(cmd) || (relayTextRe.matches(cmd) && !cmd.contains('\n'))
+
+    /** Relay target: private IPv4 (10/8, 172.16/12, 192.168/16) or Tailscale (100.64/10), optional :port. */
+    fun relayTarget(s: String?): Pair<String, Int>? {
+        val m = Regex("^([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})(?::([0-9]{1,5}))?$").matchEntire(s?.trim() ?: return null) ?: return null
+        val o = (1..4).map { m.groupValues[it].toInt() }
+        if (o.any { it > 255 }) return null
+        val port = m.groupValues[5].ifEmpty { "5555" }.toInt()
+        if (port !in 1..65535) return null
+        val ok = o[0] == 10 || (o[0] == 172 && o[1] in 16..31) || (o[0] == 192 && o[1] == 168) || (o[0] == 100 && o[1] in 64..127)
+        return if (ok) o.joinToString(".") to port else null
+    }
+
+    /** "http://192.168.1.20:8765/?token=abc" (the relay agent's own link) -> base URL and token. */
+    fun relayLink(s: String?): Pair<String, String>? {
+        val m = Regex("^(https?://[A-Za-z0-9.:\\[\\]-]+)/?\\?(?:.*&)?token=([A-Za-z0-9]{10,100}).*$").matchEntire(s?.trim() ?: return null) ?: return null
+        return m.groupValues[1] to m.groupValues[2]
+    }
+
     fun settingsGet(ns: String, key: String) = "settings get $ns ${q(key)}"
     fun settingsPut(ns: String, key: String, value: String) = "settings put $ns ${q(key)} ${q(value)}"
     fun settingsDelete(ns: String, key: String) = "settings delete $ns ${q(key)}"

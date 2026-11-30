@@ -60,6 +60,7 @@ object Schema {
         FBool("autoStart", gAgent, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل", "Start the agent after reboot", "Agent nach Neustart starten"), true),
         FChoice("streamQuality", gAgent, Tri("جودة البث المباشر", "Live view quality", "Qualität der Live-Ansicht"), "medium",
             listOf("low" to Tri("منخفضة (للإنترنت البطيء)", "Low (slow internet)", "Niedrig (langsames Internet)"), "medium" to Tri("متوسطة 720p", "Medium 720p", "Mittel 720p"), "high" to Tri("عالية 1080p", "High 1080p", "Hoch 1080p"))),
+        FText("relay", gAgent, Tri("جهاز وسيط للتحكم (رابط وكيل على جهاز آخر، لـ Fire TV)", "Control relay (link of an agent on another device, for Fire TV)", "Steuer-Relais (Link eines Agenten auf einem anderen Gerät, für Fire TV)"), ""),
         FBool("allowShell", gAgent, Tri("السماح بأوامر Shell حرّة (للخبراء)", "Allow free shell commands (experts)", "Freie Shell-Befehle erlauben (Experten)"), false),
     )
 

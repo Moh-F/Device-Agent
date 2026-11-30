@@ -61,4 +61,34 @@ class CmdTest {
         val r = ByteArray(1000) { (it * 37).toByte() }
         assertEquals(java.util.Base64.getEncoder().encodeToString(r), Cmd.base64(r))
     }
+
+    @Test fun relayAcceptsOnlyAgentInputCommands() {
+        assertTrue(Cmd.relayCommandOk("input keyevent KEYCODE_DPAD_UP"))
+        assertTrue(Cmd.relayCommandOk("input keyevent --longpress KEYCODE_HOME"))
+        assertTrue(Cmd.relayCommandOk("input tap 100 200"))
+        assertTrue(Cmd.relayCommandOk("input swipe 1 2 3 4 300"))
+        assertTrue(Cmd.relayCommandOk(Cmd.inputText("it's ok; rm -rf /")!!))
+        assertFalse(Cmd.relayCommandOk("input keyevent KEYCODE_HOME; reboot"))
+        assertFalse(Cmd.relayCommandOk("input text 'a'; reboot; ''"))
+        assertFalse(Cmd.relayCommandOk("input text 'a'\nreboot"))
+        assertFalse(Cmd.relayCommandOk("reboot"))
+        assertFalse(Cmd.relayCommandOk("input tap 1 2 && reboot"))
+    }
+
+    @Test fun relayTargetIsPrivateOrTailscaleOnly() {
+        assertEquals("192.168.178.25" to 5555, Cmd.relayTarget("192.168.178.25"))
+        assertEquals("10.0.0.2" to 5556, Cmd.relayTarget("10.0.0.2:5556"))
+        assertEquals("100.101.1.2" to 5555, Cmd.relayTarget("100.101.1.2"))
+        assertNull(Cmd.relayTarget("8.8.8.8"))
+        assertNull(Cmd.relayTarget("192.168.1.300"))
+        assertNull(Cmd.relayTarget("example.com"))
+        assertNull(Cmd.relayTarget("192.168.1.2:99999"))
+    }
+
+    @Test fun relayLinkParsesAgentUrl() {
+        assertEquals("http://192.168.178.30:8765" to "abcdefghij0123456789wxyz", Cmd.relayLink("http://192.168.178.30:8765/?token=abcdefghij0123456789wxyz"))
+        assertEquals("http://100.70.1.2:8765" to "abcdefghij0123456789wxyz", Cmd.relayLink(" http://100.70.1.2:8765?token=abcdefghij0123456789wxyz "))
+        assertNull(Cmd.relayLink("192.168.1.2"))
+        assertNull(Cmd.relayLink(""))
+    }
 }

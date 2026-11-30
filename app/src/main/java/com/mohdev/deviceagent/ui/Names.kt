@@ -11,6 +11,7 @@ object Names {
     val stReady = Tri("جاهز", "ready", "bereit")
     val stConsent = Tri("بانتظار الموافقة على الشاشة", "waiting for approval on screen", "wartet auf Bestätigung")
     val stOnDemand = Tri("يبدأ عند الفتح من المتصفح", "starts when opened in the browser", "startet beim Öffnen im Browser")
+    val stRelay = Tri("عبر جهاز وسيط", "via relay device", "über Relais-Gerät")
     val stOn = Tri("مفعّل", "on", "an")
     val stOff = Tri("غير مفعّل", "off", "aus")
     val stNotFound = Tri("غير مثبّت أو غير متصل", "not installed / not connected", "nicht installiert / nicht verbunden")
