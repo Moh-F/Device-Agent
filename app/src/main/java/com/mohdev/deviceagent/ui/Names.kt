@@ -26,7 +26,7 @@ object Names {
     val wait = Tri("لحظة… (وافق على طلب التصحيح إن ظهر)", "One moment… (accept the debugging prompt if shown)", "Moment… (Debugging-Abfrage bestätigen, falls sichtbar)")
     val newToken = Tri("تجديد رمز الدخول (يُبطل الروابط القديمة)", "Renew access token (old links stop working)", "Zugangstoken erneuern (alte Links ungültig)")
     val resetAdbKey = Tri("إعادة تعيين مفتاح ADB", "Reset ADB key", "ADB-Schlüssel zurücksetzen")
-    val openFrom = Tri("افتح هذا العنوان من أي متصفح على نفس الشبكة:", "Open this address in any browser on the same network:", "Diese Adresse in einem Browser im selben Netz öffnen:")
+    val openFrom = Tri("امسح الرمز بالجوال أو افتح العنوان من أي متصفح على نفس الشبكة:", "Scan the code with your phone or open the address in any browser on the same network:", "Code mit dem Handy scannen oder Adresse in einem Browser im selben Netz öffnen:")
     val agentOff = Tri("الوكيل متوقف. شغّله من الإعدادات.", "The agent is off. Turn it on in settings.", "Agent ist aus. In den Einstellungen einschalten.")
     val adbState = Tri("حالة ADB الذاتي", "Self-ADB status", "Selbst-ADB-Status")
     val privacy = Tri("لا يتم جمع أي بيانات. الإعدادات محفوظة على الجهاز فقط.", "No data is collected. Settings stay on this device.", "Es werden keine Daten erhoben. Einstellungen bleiben auf dem Gerät.")

@@ -29,6 +29,13 @@ import androidx.compose.ui.unit.sp
 import com.mohdev.deviceagent.R
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.adaptive
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import com.mohdev.deviceagent.core.Qr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -84,6 +91,13 @@ fun MainScreen() {
                     Text(
                         url, color = Settings.color("accentColor"), fontSize = a.text(24f), textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(max = a.contentMaxWidth).fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+                val qr = remember(url) { Qr.bitmap(url)?.asImageBitmap() }
+                if (qr != null) {
+                    Image(
+                        qr, contentDescription = url, filterQuality = FilterQuality.None,
+                        modifier = Modifier.padding(top = 16.dp).size(200.dp).background(Color.White, RoundedCornerShape(8.dp)).padding(6.dp),
                     )
                 }
             }
