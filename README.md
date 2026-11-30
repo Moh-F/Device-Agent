@@ -44,6 +44,16 @@ and on your phone/laptop, sign in to the same account. The agent screen then sho
 - Fire TV blocks the agent's own ADB connection (`EOFException`): everything above works without it.
 - Phones (Android 11+): self-ADB on port 5555 only after `adb tcpip 5555` from a computer (optional now).
 
+## Releases (automatic)
+
+Every merge into `main` whose `VERSION_NAME` in `gradle.properties` has no release yet is built, signed and
+published as `vX.Y.Z` (`Device-Agent-vX.Y.Z.apk` + `latest.json`); the installed app then offers the update.
+To ship a new version: raise `VERSION_NAME`/`VERSION_CODE`, update `CHANGELOG.md` and `release_notes/`, merge.
+
+Signing needs 4 repository secrets, added once by the owner: `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
+`KEY_PASSWORD` (create the key with `scripts/create_keystore.ps1 -App Device-Agent`). Without them the release
+job stops with a clear error; CI still builds and tests.
+
 ## Security
 - Reachable only from private (LAN) addresses and only with the 24-character token; renew it in the agent settings.
 - Plain HTTP on the home network: never forward the port to the internet.
