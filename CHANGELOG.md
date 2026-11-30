@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Fire TV: remote control can now be switched on. Fire OS 6 ignored the control service because it was not exported, and removed it from the list of accessibility services.
+
 ## 0.2.0
 - New identity: own icon, TV banner and midnight/cyan colours (no longer the Mawaqit look).
 - Live screen in the browser: MediaProjection -> H.264 -> WebSocket -> MSE (jMuxer), quality low/720p/1080p, about 0.1-0.3 s delay on the home network.

@@ -1,1 +1,1 @@
-Version 0.2: new look, live screen in the browser with a full remote (no ADB needed), access from anywhere via Tailscale.
+Version 0.2.1: remote control can now be switched on on Fire TV.
