@@ -16,11 +16,11 @@ val keyProps = Properties().apply {
 fun signValue(name: String, env: String): String? = System.getenv(env) ?: keyProps.getProperty(name)
 
 android {
-    namespace = "com.mohdev.appname"
+    namespace = "com.mohdev.deviceagent"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mohdev.appname"
+        applicationId = "com.mohdev.deviceagent"
         minSdk = 24          // Fire OS 6 (Android 7.1) and up
         targetSdk = 35
         versionCode = (providers.gradleProperty("versionCode").orNull ?: prop("VERSION_CODE")).toInt()
@@ -83,6 +83,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.google.zxing:core:3.5.3")   // QR code of the control link
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

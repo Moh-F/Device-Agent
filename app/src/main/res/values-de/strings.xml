@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">App Template</string>
+    <string name="app_name">Geräte-Agent</string>
+    <string name="control_service_desc">Steuert dieses Gerät aus Ihrem eigenen Browser (Fernbedienungstasten, Tippen, Texteingabe). Es werden keine Daten erhoben oder weitergegeben.</string>
 </resources>

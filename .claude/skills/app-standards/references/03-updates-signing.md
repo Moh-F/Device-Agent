@@ -44,12 +44,12 @@ App fetches `https://github.com/<owner>/<repo>/releases/latest/download/latest.j
 ## Versioning
 SemVer in pubspec, build number monotonic (CI can use `github.run_number` offset). Tag = `v` + version. Changelog per release in ar/en/de.
 
-## Release flow (verified end to end)
-1. Owner creates the key and the 4 secrets once.
-2. Owner pushes a tag from their PC: `git tag v1.0.0 && git push origin v1.0.0` (may need browser login the first time).
-3. CI builds the signed APK, verifies it with apksigner, writes `latest.json` (build = `github.run_number`) and creates a DRAFT release.
-4. **Owner must press "Publish release"**. Drafts are invisible to the updater: `releases/latest/download/latest.json` returns 404 until published. This was the #1 cause of "updater finds nothing".
-5. Before testing the updater, open that URL in a browser; it must download JSON with the new `build`.
-6. To test an update: push a new tag (`v1.0.1`), publish, then restart the app. Version name comes from the tag, versionCode from `run_number` (per workflow, starts at 1). If an app was previously released by another scheme, start `run_number` offset (e.g. `run_number + 100`) so versionCode never goes down.
+## Release flow (fully automatic, verified end to end)
+1. Owner creates the key and the 4 secrets once (the only owner step; give exact commands).
+2. Claude raises `VERSION_NAME`/`VERSION_CODE`, `CHANGELOG.md` and `release_notes/{ar,en,de}.md` in the PR.
+3. When the PR is merged into `main`, `release.yml` sees that release `vX.Y.Z` (from `VERSION_NAME`) has no `latest.json` yet, builds the signed APK, verifies it with apksigner, writes `latest.json` (build = `github.run_number`) and PUBLISHES the release with `--latest`. Nothing to tag, nothing to press.
+4. Already released version on main = job skips. A tag pushed by hand still works (creates a draft); a release made on GitHub gets the APK attached; `workflow_dispatch` with a tag rebuilds an existing release.
+5. Before testing the updater, open `releases/latest/download/latest.json`; it must show the new `build`.
+6. versionCode comes from `run_number`. If an app was previously released by another scheme, offset it (e.g. `run_number + 100`) so versionCode never goes down.
 7. Android needs "install unknown apps" allowed once for the app (Fire TV: Settings > My Fire TV > Developer options).
 8. Repo must be PUBLIC for tokenless updates.

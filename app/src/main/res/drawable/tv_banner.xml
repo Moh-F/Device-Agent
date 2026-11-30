@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android TV banner 320x180. Replace with a PNG that also shows the app name for the final design. -->
+<!-- Android TV / Fire TV banner 320x180: brand background with the icon. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><solid android:color="@color/ic_background" /></shape></item>
-    <item android:drawable="@drawable/ic_launcher_foreground" android:gravity="center" android:width="140dp" android:height="140dp" />
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="0" android:startColor="#0B1220" android:endColor="#13264A" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" android:gravity="center" android:width="170dp" android:height="170dp" />
 </layer-list>

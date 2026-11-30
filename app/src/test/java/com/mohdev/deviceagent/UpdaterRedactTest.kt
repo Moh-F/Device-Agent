@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname
+package com.mohdev.deviceagent
 
-import com.mohdev.appname.core.Redact
-import com.mohdev.appname.core.Updater
+import com.mohdev.deviceagent.core.Redact
+import com.mohdev.deviceagent.core.Updater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

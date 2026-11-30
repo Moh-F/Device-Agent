@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,18 +40,19 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohdev.appname.core.AppLog
-import com.mohdev.appname.core.FBool
-import com.mohdev.appname.core.FChoice
-import com.mohdev.appname.core.FColor
-import com.mohdev.appname.core.FInt
-import com.mohdev.appname.core.FText
-import com.mohdev.appname.core.Field
-import com.mohdev.appname.core.LanServer
-import com.mohdev.appname.core.Schema
-import com.mohdev.appname.core.Settings
-import com.mohdev.appname.core.Tri
-import com.mohdev.appname.core.Updater
+import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.FBool
+import com.mohdev.deviceagent.core.FChoice
+import com.mohdev.deviceagent.core.FColor
+import com.mohdev.deviceagent.core.FInt
+import com.mohdev.deviceagent.core.FText
+import com.mohdev.deviceagent.core.Field
+import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.DeviceShell
+import com.mohdev.deviceagent.core.Schema
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Tri
+import com.mohdev.deviceagent.core.Updater
 import kotlinx.coroutines.launch
 
 private sealed class Item {
@@ -61,10 +62,10 @@ private sealed class Item {
     class Action(val label: Tri, val run: () -> Unit) : Item()
 }
 
-private val PanelBg = Color(0xEE0E1317)
+private val PanelBg = Color(0xEE0B1220)
 private val Fg = Color(0xFFF1F5F2)
-private val Mut = Color(0xFF9FB0A8)
-private val Acc = Color(0xFFE8C766)
+private val Mut = Color(0xFF94A3B8)
+private val Acc = Color(0xFF22D3EE)
 
 /** Right-hand settings panel; changes apply live to the screen on the left. D-pad: up/down = move, left/right = change, OK = toggle. */
 @Composable
@@ -92,6 +93,15 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                 if (u != null) AppState.update = u else status = Names.upToDate.get(lang)
             }
         })
+        add(Item.Action(Names.testAdb) {
+            status = Names.wait.get(lang)
+            scope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } }
+                status = if (r.isSuccess) Names.adbOk.get(lang) else "${Names.adbFail.get(lang)}\n${r.exceptionOrNull()?.message ?: ""}"
+            }
+        })
+        add(Item.Action(Names.newToken) { LanServer.rotate(); status = Names.done.get(lang) })
+        add(Item.Action(Names.resetAdbKey) { DeviceShell.resetKey(); status = Names.done.get(lang) })
         add(Item.Action(Names.viewLog) { AppState.showLog = true })
         add(Item.Action(Names.clearLog) { AppLog.clear(); status = Names.done.get(lang) })
         add(Item.Action(Names.reset) { Settings.resetAll(); status = Names.done.get(lang) })

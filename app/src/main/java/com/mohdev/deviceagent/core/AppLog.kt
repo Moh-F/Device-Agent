@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.core
+package com.mohdev.deviceagent.core
 
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import com.mohdev.appname.BuildConfig
+import com.mohdev.deviceagent.BuildConfig
 import org.json.JSONObject
 import java.io.File
 import java.io.FileWriter

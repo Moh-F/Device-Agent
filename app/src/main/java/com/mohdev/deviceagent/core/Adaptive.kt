@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
 // Dependency-free adaptive tokens for Jetpack Compose: window size classes + design tokens (see .claude/skills/app-standards/references/09-responsive-adaptive.md).
-package com.mohdev.appname.core
+package com.mohdev.deviceagent.core
 
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable

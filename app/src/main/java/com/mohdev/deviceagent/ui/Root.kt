@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -49,16 +49,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import com.mohdev.appname.BuildConfig
-import com.mohdev.appname.R
-import com.mohdev.appname.core.AppLog
-import com.mohdev.appname.core.Fmt
-import com.mohdev.appname.core.LanServer
-import com.mohdev.appname.core.Settings
-import com.mohdev.appname.core.Stats
-import com.mohdev.appname.core.Tri
-import com.mohdev.appname.core.UpdateInfo
-import com.mohdev.appname.core.Updater
+import com.mohdev.deviceagent.BuildConfig
+import com.mohdev.deviceagent.R
+import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.Fmt
+import com.mohdev.deviceagent.AgentService
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Stats
+import com.mohdev.deviceagent.core.Tri
+import com.mohdev.deviceagent.core.UpdateInfo
+import com.mohdev.deviceagent.core.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -132,7 +132,7 @@ fun AppContent() {
     val ctx = LocalContext.current
     val lan = Settings.bool("lanServer")
     LaunchedEffect(lan) {
-        if (lan) LanServer.start(ctx) else if (LanServer.running) LanServer.stop()
+        AgentService.sync(ctx)   // the foreground service owns the LAN server
     }
     BackHandler(AppState.settingsOpen) { AppState.settingsOpen = false }
     // shared dashboard of all apps: anonymous statistics, error reports, message / forced update / block from the developer
