@@ -9,12 +9,12 @@
 
 ## CI (GitHub Actions) - `templates/ci/release.yml`
 - On PR: format, analyze, test.
-- On tag `v*`: build signed Android APK (+AAB), Windows/Linux/macOS artifacts (matrix), compute sha256, generate `latest.json`, create GitHub Release with notes from `CHANGELOG.md`.
+- On merge into `main` with a new version (and on tag `v*`): build signed Android APK (+AAB), Windows/Linux/macOS artifacts (matrix), compute sha256, generate `latest.json`, publish the GitHub Release (marked latest) with notes from `CHANGELOG.md`.
 - Pin action versions by commit/tag, minimal permissions (`contents: write` only on release job). Secrets only via GitHub Secrets.
 
 ## Release checklist
 1. Bump version+build, update CHANGELOG (ar/en/de)
-2. Tag and push, wait for CI
+2. Merge the PR once CI is green; the Release workflow publishes it
 3. Install previous release on a device, update to the new one via in-app updater, confirm data kept
 4. Check RTL/LTR, dark/light, TV focus
-5. Publish (release is created as draft, owner publishes)
+5. Confirm the Release run is green and the release has the APK + latest.json
