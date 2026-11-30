@@ -27,6 +27,9 @@ android {
         versionName = prop("VERSION_NAME")
         buildConfigField("String", "GITHUB_OWNER", "\"${prop("GITHUB_OWNER")}\"")
         buildConfigField("String", "GITHUB_REPO", "\"${prop("GITHUB_REPO")}\"")
+        // shared dashboard of all apps (statistics, error reports, remote control); empty DASH_URL = off
+        buildConfigField("String", "DASH_URL", "\"${providers.gradleProperty("DASH_URL").orNull ?: ""}\"")
+        buildConfigField("String", "DASH_APP", "\"${prop("GITHUB_REPO").lowercase()}\"")
     }
 
     val storePath = signValue("storeFile", "KEYSTORE_PATH")

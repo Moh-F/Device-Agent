@@ -6,6 +6,7 @@ import com.mohdev.deviceagent.core.AppLog
 import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.ScreenStream
+import com.mohdev.deviceagent.core.Stats
 import com.mohdev.deviceagent.core.Settings
 
 class App : Application() {
@@ -14,6 +15,7 @@ class App : Application() {
         AppLog.init(this)
         Settings.init(this)
         Settings.syncFromSystem()
+        AppLog.onError = { Stats.reportSoon(this) }
         DeviceShell.init(this)
         ScreenStream.init(this)
         Control.init(this)
