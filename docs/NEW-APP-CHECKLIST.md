@@ -8,4 +8,4 @@
    ```
    Expect a list of `[ok]` lines. Account-wide (once): GitHub Settings -> Code security -> enable the defaults for new repositories, and 2FA.
 3. Tell Claude the repo name, app name (ar/en/de), package id and what the app should do. Claude runs `scripts/init_app.py`, builds the features, and CI verifies.
-4. Before the first release: create the keystore and the 4 secrets (see `.claude/skills/app-standards/references/03-updates-signing.md`), then nothing else: every merge into `main` that raises `VERSION_NAME` is built, signed and published by `release.yml`.
+4. Before the first release: create the keystore and the 4 secrets (see `.claude/skills/app-standards/references/03-updates-signing.md`), then merge the PR into `main`: the signed release `v1.0.0` is built and published automatically.

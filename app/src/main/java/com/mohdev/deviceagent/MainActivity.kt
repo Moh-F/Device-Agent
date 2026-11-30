@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname
+package com.mohdev.deviceagent
 
 import android.os.Bundle
 import android.view.KeyEvent
@@ -9,9 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.mohdev.appname.core.ProvideAdaptive
-import com.mohdev.appname.ui.AppRoot
-import com.mohdev.appname.ui.AppState
+import com.mohdev.deviceagent.core.ProvideAdaptive
+import com.mohdev.deviceagent.ui.AppRoot
+import com.mohdev.deviceagent.ui.AppState
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

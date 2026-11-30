@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -49,15 +49,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import com.mohdev.appname.BuildConfig
-import com.mohdev.appname.R
-import com.mohdev.appname.core.AppLog
-import com.mohdev.appname.core.Fmt
-import com.mohdev.appname.core.LanServer
-import com.mohdev.appname.core.Settings
-import com.mohdev.appname.core.Tri
-import com.mohdev.appname.core.UpdateInfo
-import com.mohdev.appname.core.Updater
+import com.mohdev.deviceagent.BuildConfig
+import com.mohdev.deviceagent.R
+import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.Fmt
+import com.mohdev.deviceagent.AgentService
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Stats
+import com.mohdev.deviceagent.core.Tri
+import com.mohdev.deviceagent.core.UpdateInfo
+import com.mohdev.deviceagent.core.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -131,9 +132,20 @@ fun AppContent() {
     val ctx = LocalContext.current
     val lan = Settings.bool("lanServer")
     LaunchedEffect(lan) {
-        if (lan) LanServer.start(ctx) else if (LanServer.running) LanServer.stop()
+        AgentService.sync(ctx)   // the foreground service owns the LAN server
     }
     BackHandler(AppState.settingsOpen) { AppState.settingsOpen = false }
+    // shared dashboard of all apps: anonymous statistics, error reports, message / forced update / block from the developer
+    LaunchedEffect(Unit) {
+        delay(20_000)
+        while (true) {
+            Stats.ping(ctx, Settings.lang())
+            if (Stats.minBuild > BuildConfig.VERSION_CODE && AppState.update == null) {
+                withTimeoutOrNull(15_000) { Updater.check(ctx, ignoreSnooze = true) }?.let { AppState.update = it.copy(minBuild = maxOf(it.minBuild, Stats.minBuild)) }
+            }
+            delay(12 * 3_600_000L)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
@@ -146,6 +158,20 @@ fun AppContent() {
     }
     AppState.update?.let { UpdateDialog(it) }
     if (AppState.showLog) LogDialog()
+    Stats.message?.let { m ->
+        val name = ctx.getString(R.string.app_name)
+        AlertDialog(
+            onDismissRequest = { Stats.seen(ctx) },
+            title = { Text(if (Stats.warn) "⚠  $name" else name) },
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = { Stats.seen(ctx) }) { Text("OK") } },
+        )
+    }
+    if (Stats.blocked) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Text("⛔  " + Tri("تم حظر هذا الجهاز من قبل المطوّر", "This device was blocked by the developer", "Dieses Gerät wurde vom Entwickler gesperrt").get(Settings.lang()), color = Color.White)
+        }
+    }
 }
 
 @Composable

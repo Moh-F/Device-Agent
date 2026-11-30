@@ -1,16 +1,15 @@
 name: Release
 # Fully automatic: every merge into main whose VERSION_NAME (gradle.properties) has no release yet
-# is tested, built, signed and published as release vX.Y.Z; the app then offers the update by itself.
-# A tag pushed by hand still works (draft release), and a release can be built again by hand.
+# is built, signed and published as release vX.Y.Z; the app then offers the update by itself.
+# A tag pushed by hand or a release made on GitHub still works (tag -> draft, existing release -> APK attached).
 on:
   push:
     branches: [main]
     tags: ['v*', 'V*']   # phone keyboards often capitalise the first letter
-  # Build again for a release/tag that already exists (e.g. if the automatic run did not start)
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag of the release, e.g. v0.1.0'
+        description: 'Existing tag of the release, e.g. v1.1.0'
         required: true
 permissions:
   contents: write
@@ -24,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Version
@@ -33,7 +33,6 @@ jobs:
         run: |
           TAG="${{ inputs.tag }}"
           if [ -z "$TAG" ] && [ "${GITHUB_REF_TYPE}" = "branch" ]; then
-            # merge into main: version from gradle.properties; nothing to do when that release already has its APK
             VER=$(grep '^VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
             TAG="v$VER"
             if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -q 'latest.json'; then
@@ -44,10 +43,10 @@ jobs:
           [ -z "$TAG" ] && TAG="${GITHUB_REF_NAME}"
           VER="${TAG#v}"; VER="${VER#V}"
           NAME="${GITHUB_REPOSITORY#*/}"
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
-          echo "VER=$VER" >> "$GITHUB_ENV"
-          echo "APK=$NAME-v$VER.apk" >> "$GITHUB_ENV"
-          echo "TITLE=$(echo "$NAME" | tr '-' ' ') $VER" >> "$GITHUB_ENV"
+          {
+            echo "TAG=$TAG"; echo "VER=$VER"; echo "NAME=$NAME"; echo "APK=$NAME-v$VER.apk"
+            echo "TITLE=$(echo "$NAME" | tr '-' ' ') $VER"
+          } >> "$GITHUB_ENV"
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "Building $TAG (version $VER)"
 
@@ -63,7 +62,7 @@ jobs:
         env:
           KS: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -z "$KS" ]; then echo "::error::Missing secret KEYSTORE_B64. Run scripts/create_keystore.ps1 (or .sh) and add the 4 secrets (see README)."; exit 1; fi
+          if [ -z "$KS" ]; then echo "::error::Missing secret KEYSTORE_B64. Add the 4 signing secrets (see README, 'Signing')."; exit 1; fi
 
       - if: steps.ver.outputs.skip != 'true'
         name: Decode keystore
@@ -85,23 +84,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           gradle assembleRelease -PVERSION_NAME="$VER" -PversionCode="${{ github.run_number }}" --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/$APK"
+          ls -la out
 
       - if: steps.ver.outputs.skip != 'true'
         name: Verify the APK is signed
         run: |
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK" | head -5
+          "$APKSIGNER" verify --print-certs "out/$APK" | head -3
 
       - if: steps.ver.outputs.skip != 'true'
         name: Create latest.json (used by the in-app updater)
         run: |
-          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SHA=$(sha256sum "out/$APK" | cut -d' ' -f1)
           jq -n --arg v "$VER" --argjson b "${{ github.run_number }}" --arg sha "$SHA" \
             --arg url "https://github.com/${{ github.repository }}/releases/download/$TAG/$APK" \
             --arg ar "$(cat release_notes/ar.md)" --arg en "$(cat release_notes/en.md)" --arg de "$(cat release_notes/de.md)" \
-            '{version:$v,build:$b,minBuild:1,mandatory:false,notes:{ar:$ar,en:$en,de:$de},assets:{android:{url:$url,sha256:$sha}}}' > latest.json
-          cat latest.json
+            '{version:$v,build:$b,minBuild:1,mandatory:false,notes:{ar:$ar,en:$en,de:$de},assets:{android:{url:$url,sha256:$sha}}}' > out/latest.json
+          cat out/latest.json
 
       - if: steps.ver.outputs.skip != 'true'
         name: Publish release
@@ -109,13 +110,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # release made by hand on GitHub (also from the phone): attach the APK to it
-            gh release upload "$TAG" "$APK" latest.json --clobber
+            gh release upload "$TAG" "out/$APK" out/latest.json --clobber
           elif [ "$AUTO" = "true" ]; then
-            # automatic release after a merge: published at once (notes in all three languages)
-            { cat release_notes/ar.md; echo; echo "---"; echo; cat release_notes/en.md; echo; echo "---"; echo; cat release_notes/de.md; } > notes.md
-            gh release create "$TAG" "$APK" latest.json --target "${GITHUB_SHA}" --title "$TITLE" --notes-file notes.md --latest
+            { cat release_notes/ar.md; echo; echo "---"; echo; cat release_notes/en.md; echo; echo "---"; echo; cat release_notes/de.md; } > out/notes.md
+            gh release create "$TAG" "out/$APK" out/latest.json --target "${GITHUB_SHA}" --title "$TITLE" --notes-file out/notes.md --latest
           else
-            # tag pushed from a PC: draft release
-            gh release create "$TAG" "$APK" latest.json --draft --title "$TAG" --notes-file release_notes/en.md
+            gh release create "$TAG" "out/$APK" out/latest.json --draft --title "$TAG" --notes-file release_notes/en.md
           fi
+          echo "### Released $TAG: https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

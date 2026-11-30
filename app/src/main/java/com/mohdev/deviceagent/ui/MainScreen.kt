@@ -1,0 +1,204 @@
+// Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
+package com.mohdev.deviceagent.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mohdev.deviceagent.R
+import com.mohdev.deviceagent.core.Control
+import com.mohdev.deviceagent.core.DeviceShell
+import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.Qr
+import com.mohdev.deviceagent.core.ScreenStream
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.adaptive
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/**
+ * Agent home: connection card (QR + address, local and Tailscale) beside the status of the three
+ * capabilities (live screen, control, ADB). Fits a 960x540 dp TV (1080p @ 320 dpi) and phones (stacked).
+ */
+@Composable
+fun MainScreen() {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_000)
+            now = System.currentTimeMillis()
+            LanServer.refreshUrls()
+            Control.enableSelfIfPermitted()
+            tick++
+        }
+    }
+    // Probe self-ADB once while the user is in front of the screen (accept "Allow debugging?" if it appears).
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } } }
+
+    val bg1 = Settings.color("bgColor")
+    val brush: Brush = if (Settings.bool("bgGradient")) Brush.linearGradient(listOf(bg1, Settings.color("bg2Color"))) else SolidColor(bg1)
+    val shift = if (Settings.bool("burnIn")) (((now / 60_000) % 5).toInt() - 2) * 2 else 0
+    val lang = Settings.lang()
+    val a = adaptive()
+    val fg = Settings.color("textColor")
+    val muted = Settings.color("mutedColor")
+    val acc = Settings.color("accentColor")
+    val useRemote = remember { mutableStateOf(false) }
+    val local = LanServer.url
+    val remote = LanServer.remoteUrl
+    if (remote.isEmpty()) useRemote.value = false
+    val shown = if (useRemote.value) remote else local
+    val controlOn = remember(tick) { Control.serviceOn }   // not Compose state: re-read every 5 s
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(brush)) {
+        val wide = maxWidth > maxHeight
+        val pad = if (wide) 40.dp else 20.dp
+        val qrSize: Dp = if (wide) minOf(maxHeight * 0.58f, 300.dp) else minOf(maxWidth * 0.7f, 300.dp)
+
+        val info: @Composable () -> Unit = {
+            Column(
+                Modifier.widthIn(max = 520.dp),
+                horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.ic_background)).border(1.dp, acc.copy(alpha = 0.4f), RoundedCornerShape(14.dp))) {
+                        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Text(stringResource(R.string.app_name), color = fg, fontSize = a.text(Settings.int("titleSize").toFloat()), fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    if (local.isNotEmpty()) Names.openFrom.get(lang) else Names.agentOff.get(lang),
+                    color = muted, fontSize = 16.sp, textAlign = if (wide) TextAlign.Start else TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                StatusRow(Names.liveScreen.get(lang), when (ScreenStream.state) {
+                    ScreenStream.State.STREAMING -> Names.stStreaming
+                    ScreenStream.State.READY -> Names.stReady
+                    ScreenStream.State.WAITING_CONSENT -> Names.stConsent
+                    ScreenStream.State.OFF -> Names.stOnDemand
+                }.get(lang), ScreenStream.state != ScreenStream.State.OFF, acc, fg, muted)
+                StatusRow(Names.remoteControl.get(lang), (if (controlOn) Names.stOn else Names.stOff).get(lang), controlOn, acc, fg, muted)
+                StatusRow("ADB", DeviceShell.state.name.lowercase(), DeviceShell.state == DeviceShell.State.OK, acc, fg, muted)
+                StatusRow("Tailscale", if (remote.isNotEmpty()) Names.stOn.get(lang) else Names.stNotFound.get(lang), remote.isNotEmpty(), acc, fg, muted)
+                Spacer(Modifier.height(16.dp))
+                val first = remember { FocusRequester() }
+                LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!controlOn) {
+                        AgentButton(Names.enableControl.get(lang), acc, Modifier.focusRequester(first)) { if (!Control.enableSelfIfPermitted()) Control.openSettings() }
+                    }
+                    if (ScreenStream.state == ScreenStream.State.OFF) {
+                        AgentButton(Names.allowScreen.get(lang), acc, if (controlOn) Modifier.focusRequester(first) else Modifier) { ScreenStream.requestConsent() }
+                    }
+                    if (remote.isNotEmpty()) {
+                        AgentButton(if (useRemote.value) Names.showLocal.get(lang) else Names.showRemote.get(lang), acc,
+                            if (controlOn && ScreenStream.state != ScreenStream.State.OFF) Modifier.focusRequester(first) else Modifier) { useRemote.value = !useRemote.value }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(Names.hint.get(lang), color = muted.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
+
+        val card: @Composable () -> Unit = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val qr = remember(shown) { if (shown.isEmpty()) null else Qr.bitmap(shown)?.asImageBitmap() }
+                Box(Modifier.size(qrSize).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
+                    if (qr != null) Image(qr, contentDescription = shown, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize().aspectRatio(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(if (useRemote.value) Names.fromAnywhere.get(lang) else Names.fromHome.get(lang), color = acc, fontSize = 14.sp)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(shown, color = fg, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = qrSize + 80.dp).padding(top = 4.dp))
+                }
+            }
+        }
+
+        if (wide) {
+            Row(
+                Modifier.fillMaxSize().offset(shift.dp, shift.dp).padding(horizontal = pad, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) { Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { info() }; card() }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) { info(); card() }
+        }
+    }
+}
+
+@Composable
+private fun StatusRow(label: String, value: String, on: Boolean, acc: Color, fg: Color, muted: Color) {
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(if (on) acc else muted.copy(alpha = 0.4f)))
+        Spacer(Modifier.width(10.dp))
+        Text("$label: ", color = fg, fontSize = 16.sp)
+        Text(value, color = if (on) acc else muted, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun AgentButton(text: String, acc: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick, modifier = modifier,
+        colors = ButtonDefaults.buttonColors(containerColor = acc, contentColor = Color(0xFF0B1220)),
+        shape = RoundedCornerShape(12.dp),
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}

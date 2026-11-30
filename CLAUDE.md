@@ -1,4 +1,4 @@
-# Instructions for Claude (App-Template)
+# Instructions for Claude (Device-Agent)
 
 Owner: Moh (Moh-F). Reply in Arabic. Follow the skill in `.claude/skills/app-standards/` (read `SKILL.md`, then `references/07-working-agreement.md`).
 
