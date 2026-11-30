@@ -86,5 +86,5 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")   // QR code of the control link
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
