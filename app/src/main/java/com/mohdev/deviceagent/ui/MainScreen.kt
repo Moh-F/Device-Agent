@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,9 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohdev.appname.R
-import com.mohdev.appname.core.Settings
-import com.mohdev.appname.core.adaptive
+import com.mohdev.deviceagent.R
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.adaptive
 import kotlinx.coroutines.delay
 
 /** Placeholder home screen. Replace the body with the app's real UI; keep reading colors and sizes from Settings. */

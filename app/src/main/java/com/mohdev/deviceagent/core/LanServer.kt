@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.core
+package com.mohdev.deviceagent.core
 
 import android.content.Context
 import android.os.Handler
@@ -43,7 +43,7 @@ object LanServer {
             val rnd = SecureRandom()
             token = (1..20).map { "abcdefghijklmnopqrstuvwxyz0123456789"[rnd.nextInt(36)] }.joinToString("")
             page = ctx.assets.open("panel.html").bufferedReader().use { it.readText() }
-                .replace("{{APP_NAME}}", ctx.getString(com.mohdev.appname.R.string.app_name).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", ""))
+                .replace("{{APP_NAME}}", ctx.getString(com.mohdev.deviceagent.R.string.app_name).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", ""))
             val s = ServerSocket(0)
             server = s
             url = "http://${localIp() ?: "?"}:${s.localPort}/?token=$token"

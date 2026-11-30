@@ -16,11 +16,11 @@ val keyProps = Properties().apply {
 fun signValue(name: String, env: String): String? = System.getenv(env) ?: keyProps.getProperty(name)
 
 android {
-    namespace = "com.mohdev.appname"
+    namespace = "com.mohdev.deviceagent"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mohdev.appname"
+        applicationId = "com.mohdev.deviceagent"
         minSdk = 24          // Fire OS 6 (Android 7.1) and up
         targetSdk = 35
         versionCode = (providers.gradleProperty("versionCode").orNull ?: prop("VERSION_CODE")).toInt()

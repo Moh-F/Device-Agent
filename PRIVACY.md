@@ -1,6 +1,6 @@
 # Privacy / Datenschutz / الخصوصية
 
-**English** – App Template collects no personal data: no analytics, no ads, no tracking, no accounts.
+**English** – Device Agent collects no personal data: no analytics, no ads, no tracking, no accounts.
 Network requests made by the baseline: `github.com` to check for updates and download them (a plain request without any identifier). Add every other endpoint your app uses here.
 Settings and the log stay on the device. The optional phone-control page runs only on your home network, is off by default and protected by a one-time token.
 Logs have e-mail addresses, tokens and IP addresses removed. Permissions: INTERNET, ACCESS_NETWORK_STATE, REQUEST_INSTALL_PACKAGES (to install updates you approve).

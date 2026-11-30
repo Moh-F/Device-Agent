@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname
+package com.mohdev.deviceagent
 
 import android.app.Application
-import com.mohdev.appname.core.AppLog
-import com.mohdev.appname.core.Settings
+import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.Settings
 
 class App : Application() {
     override fun onCreate() {

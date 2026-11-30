@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -21,7 +21,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohdev.appname.core.Settings
+import com.mohdev.deviceagent.core.Settings
 
 /** Diagonal corner ribbon at the bottom-end corner with the version number (standard in every app). */
 @Composable

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,18 +40,18 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohdev.appname.core.AppLog
-import com.mohdev.appname.core.FBool
-import com.mohdev.appname.core.FChoice
-import com.mohdev.appname.core.FColor
-import com.mohdev.appname.core.FInt
-import com.mohdev.appname.core.FText
-import com.mohdev.appname.core.Field
-import com.mohdev.appname.core.LanServer
-import com.mohdev.appname.core.Schema
-import com.mohdev.appname.core.Settings
-import com.mohdev.appname.core.Tri
-import com.mohdev.appname.core.Updater
+import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.FBool
+import com.mohdev.deviceagent.core.FChoice
+import com.mohdev.deviceagent.core.FColor
+import com.mohdev.deviceagent.core.FInt
+import com.mohdev.deviceagent.core.FText
+import com.mohdev.deviceagent.core.Field
+import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.Schema
+import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Tri
+import com.mohdev.deviceagent.core.Updater
 import kotlinx.coroutines.launch
 
 private sealed class Item {

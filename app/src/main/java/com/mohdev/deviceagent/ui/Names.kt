@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
-import com.mohdev.appname.core.Tri
+import com.mohdev.deviceagent.core.Tri
 
 object Names {
     val hint = Tri("زر OK أو القائمة = الإعدادات", "Press OK or Menu = settings", "OK oder Menü = Einstellungen")

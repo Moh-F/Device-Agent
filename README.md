@@ -1,4 +1,4 @@
-# App-Template
+# Device-Agent
 
 Baseline for all my Android / Android TV / Fire TV apps (native Kotlin + Jetpack Compose), built to the `app-standards` skill. Click **Use this template** to start a new app, then follow [docs/NEW-APP-CHECKLIST.md](docs/NEW-APP-CHECKLIST.md).
 

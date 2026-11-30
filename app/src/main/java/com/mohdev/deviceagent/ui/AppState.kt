@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
-package com.mohdev.appname.ui
+package com.mohdev.deviceagent.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.mohdev.appname.core.UpdateInfo
+import com.mohdev.deviceagent.core.UpdateInfo
 
 object AppState {
     var update by mutableStateOf<UpdateInfo?>(null)

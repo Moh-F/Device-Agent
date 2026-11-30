@@ -1,6 +1,6 @@
 # New app from this template (owner steps)
 
-1. GitHub: open **App-Template** -> **Use this template** -> **Create a new repository** (Owner: Moh-F, Public, name e.g. `My-App`).
+1. GitHub: open **Device-Agent** -> **Use this template** -> **Create a new repository** (Owner: Moh-F, Public, name e.g. `My-App`).
 2. Protect it (one command, PowerShell, needs `gh auth login` once):
    ```powershell
    git clone https://github.com/Moh-F/My-App; cd My-App
