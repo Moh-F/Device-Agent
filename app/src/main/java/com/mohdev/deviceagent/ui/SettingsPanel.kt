@@ -48,6 +48,7 @@ import com.mohdev.deviceagent.core.FInt
 import com.mohdev.deviceagent.core.FText
 import com.mohdev.deviceagent.core.Field
 import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.Schema
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Tri
@@ -92,6 +93,15 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                 if (u != null) AppState.update = u else status = Names.upToDate.get(lang)
             }
         })
+        add(Item.Action(Names.testAdb) {
+            status = Names.wait.get(lang)
+            scope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } }
+                status = if (r.isSuccess) Names.adbOk.get(lang) else "${Names.adbFail.get(lang)}\n${r.exceptionOrNull()?.message ?: ""}"
+            }
+        })
+        add(Item.Action(Names.newToken) { LanServer.rotate(); status = Names.done.get(lang) })
+        add(Item.Action(Names.resetAdbKey) { DeviceShell.resetKey(); status = Names.done.get(lang) })
         add(Item.Action(Names.viewLog) { AppState.showLog = true })
         add(Item.Action(Names.clearLog) { AppLog.clear(); status = Names.done.get(lang) })
         add(Item.Action(Names.reset) { Settings.resetAll(); status = Names.done.get(lang) })

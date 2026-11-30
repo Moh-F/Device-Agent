@@ -29,7 +29,14 @@ import androidx.compose.ui.unit.sp
 import com.mohdev.deviceagent.R
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.adaptive
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.mohdev.deviceagent.core.DeviceShell
+import com.mohdev.deviceagent.core.LanServer
 
 /** Placeholder home screen. Replace the body with the app's real UI; keep reading colors and sizes from Settings. */
 @Composable
@@ -42,6 +49,8 @@ fun MainScreen() {
         }
     }
     var hint by remember { mutableStateOf(true) }
+    // Probe self-ADB while the user is in front of the screen, so the "Allow debugging?" prompt can be accepted.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } } }
     LaunchedEffect(Unit) { delay(20_000); hint = false }
 
     val bg1 = Settings.color("bgColor")
@@ -62,6 +71,26 @@ fun MainScreen() {
                 fontSize = a.text(Settings.int("titleSize").toFloat()),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = a.contentMaxWidth).fillMaxWidth(),
+            )
+            val muted = Settings.color("mutedColor")
+            val url = LanServer.url
+            Text(
+                if (url.isNotEmpty()) Names.openFrom.get(lang) else Names.agentOff.get(lang),
+                color = muted, fontSize = a.text(20f), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+            )
+            if (url.isNotEmpty()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        url, color = Settings.color("accentColor"), fontSize = a.text(24f), textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = a.contentMaxWidth).fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+            }
+            Text(
+                "${Names.adbState.get(lang)}: ${DeviceShell.state.name}",
+                color = muted, fontSize = 16.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )
             if (hint) {
                 Text(

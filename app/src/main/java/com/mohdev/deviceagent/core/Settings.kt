@@ -24,6 +24,7 @@ object Schema {
     private val gSizes = Tri("أحجام الخطوط", "Font sizes", "Schriftgrößen")
     private val gColors = Tri("الألوان", "Colors", "Farben")
     private val gSystem = Tri("النظام", "System", "System")
+    private val gAgent = Tri("الوكيل", "Agent", "Agent")
 
     val presets = listOf(
         "emerald" to Tri("زمردي", "Emerald", "Smaragd"),
@@ -54,7 +55,9 @@ object Schema {
         FBool("checkUpdates", gSystem, Tri("فحص التحديث عند التشغيل", "Check for updates on start", "Beim Start nach Updates suchen"), true),
         FChoice("updateMode", gSystem, Tri("نمط التحديث", "Update mode", "Update-Modus"), "prompt",
             listOf("prompt" to Tri("اسألني", "Ask me", "Nachfragen"), "auto" to Tri("نزّل تلقائياً ثم اسأل", "Auto-download, then ask", "Auto-Download, dann fragen"))),
-        FBool("lanServer", gSystem, Tri("التحكم من الهاتف وسجل الأخطاء (الشبكة المحلية)", "Phone control & log viewer (LAN)", "Handy-Steuerung & Log (LAN)"), false),
+        FBool("lanServer", gAgent, Tri("التحكم بالجهاز من المتصفح (الشبكة المحلية)", "Browser control of this device (LAN)", "Gerätesteuerung im Browser (LAN)"), true),
+        FBool("autoStart", gAgent, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل", "Start the agent after reboot", "Agent nach Neustart starten"), true),
+        FBool("allowShell", gAgent, Tri("السماح بأوامر Shell حرّة (للخبراء)", "Allow free shell commands (experts)", "Freie Shell-Befehle erlauben (Experten)"), false),
     )
 
     private val byKey = fields.associateBy { it.key }

@@ -21,8 +21,9 @@ import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /**
- * LAN-only control + log page. OFF by default. Reachable only from private IP ranges and only with the
- * one-time token shown on the TV. Plain HTTP on the home network; never expose it to the internet.
+ * LAN-only control API + browser panel. Reachable only from private IP ranges and only with the token
+ * shown on the device screen (kept across restarts, can be renewed). Plain HTTP on the home network;
+ * never expose it to the internet (no port forwarding).
  */
 object LanServer {
     private var server: ServerSocket? = null
@@ -37,14 +38,41 @@ object LanServer {
 
     val running get() = server != null
 
+    const val PORT = 8765
+    /** Lets a central control page on another origin call the API. Safe because every call still needs the token. */
+    private const val CORS = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: X-Token, Content-Type\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Private-Network: true\r\n"
+    private lateinit var app: Context
+
+    private fun newToken(): String {
+        val rnd = SecureRandom()
+        return (1..24).map { "abcdefghijklmnopqrstuvwxyz0123456789"[rnd.nextInt(36)] }.joinToString("")
+    }
+
+    /** Same token after a restart so bookmarks keep working; [rotate] makes the old one useless. */
+    private fun loadToken(ctx: Context): String {
+        val p = ctx.getSharedPreferences("agent", Context.MODE_PRIVATE)
+        return p.getString("token", null)?.takeIf { it.length >= 20 } ?: newToken().also { p.edit().putString("token", it).apply() }
+    }
+
+    fun rotate(): String {
+        if (!::app.isInitialized) return ""
+        token = newToken()
+        app.getSharedPreferences("agent", Context.MODE_PRIVATE).edit().putString("token", token).apply()
+        server?.let { url = "http://${localIp() ?: "?"}:${it.localPort}/?token=$token" }
+        AppLog.i("lan", "token renewed")
+        return token
+    }
+
+    fun address(): String = server?.let { "http://${localIp() ?: "?"}:${it.localPort}" } ?: ""
+
     fun start(ctx: Context) {
         if (server != null) return
+        app = ctx.applicationContext
         runCatching {
-            val rnd = SecureRandom()
-            token = (1..20).map { "abcdefghijklmnopqrstuvwxyz0123456789"[rnd.nextInt(36)] }.joinToString("")
+            token = loadToken(ctx)
             page = ctx.assets.open("panel.html").bufferedReader().use { it.readText() }
                 .replace("{{APP_NAME}}", ctx.getString(com.mohdev.deviceagent.R.string.app_name).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", ""))
-            val s = ServerSocket(0)
+            val s = runCatching { ServerSocket(PORT) }.getOrElse { AppLog.w("lan", "port $PORT busy, using a random one"); ServerSocket(0) }
             server = s
             url = "http://${localIp() ?: "?"}:${s.localPort}/?token=$token"
             pool.execute { acceptLoop(s) }
@@ -83,8 +111,9 @@ object LanServer {
     }
 
     private fun send(o: OutputStream, code: Int, type: String, body: ByteArray, extra: String = "") {
-        val head = "HTTP/1.1 $code OK\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
-            "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n$extra" + "Connection: close\r\n\r\n"
+        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 503 -> "Unavailable"; else -> "Error" }
+        val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
+            "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n$CORS$extra" + "Connection: close\r\n\r\n"
         o.write(head.toByteArray(Charsets.ISO_8859_1)); o.write(body); o.flush()
     }
 
@@ -114,14 +143,21 @@ object LanServer {
         val path = target.substringBefore('?')
         val query = target.substringAfter('?', "").split("&").filter { it.contains("=") }
             .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
-        val len = headers["content-length"]?.toIntOrNull() ?: 0
-        if (len > 65_536) { send(out, 413, "text/plain", "Too large".toByteArray()); return }
-        val body = ByteArray(len)
-        var read = 0
-        while (read < len) { val n = input.read(body, read, len - read); if (n < 0) break; read += n }
-
+        if (method == "OPTIONS") { send(out, 200, "text/plain", ByteArray(0)); return }   // CORS preflight (central panel / hub)
         if (!tokenOk(query["token"] ?: headers["x-token"])) {
             send(out, 403, "text/plain", "Forbidden".toByteArray()); return
+        }
+        val len = headers["content-length"]?.toLongOrNull() ?: 0L
+        val raw = method == "POST" && path == DeviceApi.INSTALL_PATH
+        if (len < 0 || (!raw && len > 262_144)) { send(out, 413, "text/plain", "Too large".toByteArray()); return }
+        val body = if (raw) ByteArray(0) else ByteArray(len.toInt()).also { b ->
+            var read = 0
+            while (read < b.size) { val n = input.read(b, read, b.size - read); if (n < 0) break; read += n }
+        }
+        if (raw) sock.soTimeout = 300_000   // big APK over Wi-Fi
+
+        DeviceApi.handle(app, Req(method, path, query, headers, body, input, len))?.let { r ->
+            send(out, r.code, r.type, r.body, r.extra); return
         }
         val json = "application/json; charset=utf-8"
         when {
@@ -137,6 +173,8 @@ object LanServer {
                 latch.await(3, java.util.concurrent.TimeUnit.SECONDS)
                 send(out, 200, json, JSONObject().put("applied", applied).toString().toByteArray())
             }
+            method == "POST" && path == "/api/token" ->
+                send(out, 200, json, JSONObject().put("token", rotate()).toString().toByteArray())
             method == "GET" && path == "/api/log" ->
                 send(out, 200, json, org.json.JSONArray(AppLog.recent()).toString().toByteArray())
             method == "GET" && path == "/download" ->

@@ -53,7 +53,7 @@ import com.mohdev.deviceagent.BuildConfig
 import com.mohdev.deviceagent.R
 import com.mohdev.deviceagent.core.AppLog
 import com.mohdev.deviceagent.core.Fmt
-import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.AgentService
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Tri
 import com.mohdev.deviceagent.core.UpdateInfo
@@ -131,7 +131,7 @@ fun AppContent() {
     val ctx = LocalContext.current
     val lan = Settings.bool("lanServer")
     LaunchedEffect(lan) {
-        if (lan) LanServer.start(ctx) else if (LanServer.running) LanServer.stop()
+        AgentService.sync(ctx)   // the foreground service owns the LAN server
     }
     BackHandler(AppState.settingsOpen) { AppState.settingsOpen = false }
 

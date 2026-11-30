@@ -3,33 +3,195 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{APP_NAME}}</title>
 <style>
-:root{color-scheme:light dark;--bg:#0b1f19;--card:#12342a;--fg:#f1f5f2;--mut:#9fbfb3;--acc:#e8c766}
-@media (prefers-color-scheme:light){:root{--bg:#f4f7f5;--card:#fff;--fg:#10241d;--mut:#4b6b5f;--acc:#8a6d00}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:16px;max-width:760px;margin-inline:auto}
-h1{font-size:20px}h2{font-size:15px;color:var(--acc);margin:22px 0 8px;text-transform:uppercase;letter-spacing:.04em}
-.row{background:var(--card);border-radius:12px;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.row label{flex:1 1 180px}.row .v{color:var(--mut);min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums}
-input[type=range]{flex:2 1 200px}input[type=text],select{flex:2 1 200px;padding:8px;border-radius:8px;border:1px solid var(--mut);background:transparent;color:inherit}
+:root{color-scheme:light dark;--bg:#0b1f19;--card:#12342a;--card2:#174034;--fg:#f1f5f2;--mut:#9fbfb3;--acc:#e8c766;--bad:#ff6b6b;--ok:#34d399}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7f5;--card:#fff;--card2:#eef3f0;--fg:#10241d;--mut:#4b6b5f;--acc:#8a6d00;--bad:#c62828;--ok:#047857}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+.wrap{max-width:980px;margin-inline:auto;padding:12px 16px 40px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:8px 0;flex:1 1 auto}
+.badge{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--card2);color:var(--mut)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0 14px;padding-bottom:4px}
+nav button{background:var(--card);color:var(--fg);white-space:nowrap}nav button.on{background:var(--acc);color:#000}
+h2{font-size:15px;color:var(--acc);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.row{background:var(--card);border-radius:12px;padding:10px 14px;margin:6px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.row label,.row .k{flex:1 1 180px;word-break:break-all}.row .v{color:var(--mut);text-align:end;font-variant-numeric:tabular-nums;word-break:break-all}
+input[type=range]{flex:2 1 200px}input[type=text],input[type=search],select,textarea{flex:2 1 200px;padding:8px;border-radius:8px;border:1px solid var(--mut);background:transparent;color:inherit;font:inherit;min-width:0}
 input[type=color]{width:56px;height:36px;border:0;background:none}input[type=checkbox]{width:24px;height:24px}
-button,a.btn{background:var(--acc);color:#000;border:0;border-radius:10px;padding:10px 14px;text-decoration:none;font:inherit;cursor:pointer}
-#log{font:12px ui-monospace,monospace;background:#000;color:#ddd;border-radius:10px;padding:8px;height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.e{color:#ff6b6b}.w{color:#ffd166}#st{color:var(--mut);font-size:13px}
-</style></head><body>
-<h1 id="title">{{APP_NAME}}</h1><div id="st"></div><div id="form"></div>
-<h2 id="logh">Log</h2><div style="display:flex;gap:8px;margin-bottom:8px"><a class="btn" id="dl">Download</a><button id="clr">Clear view</button></div>
-<div id="log"></div>
+button,a.btn{background:var(--acc);color:#000;border:0;border-radius:10px;padding:9px 13px;text-decoration:none;font:inherit;cursor:pointer}
+button.sec{background:var(--card2);color:var(--fg)}button.danger{background:var(--bad);color:#fff}button:disabled{opacity:.5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.app{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px;margin:6px 0;flex-wrap:wrap}
+.app img{width:40px;height:40px;border-radius:8px}.app .n{flex:1 1 200px;min-width:0}.app .n b{display:block;overflow:hidden;text-overflow:ellipsis}
+.app .n small{color:var(--mut);word-break:break-all}.app .acts{display:flex;gap:6px;flex-wrap:wrap}.app .acts button{padding:6px 10px;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:64px;font-size:22px}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#shot{max-width:100%;border-radius:10px;background:#000;display:block;margin:8px auto;cursor:crosshair}
+#log,#shOut{font:12px ui-monospace,monospace;background:#000;color:#ddd;border-radius:10px;padding:8px;height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.e{color:#ff6b6b}.w{color:#ffd166}#st{color:var(--mut);font-size:13px;min-height:1.2em}
+progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mut);font-size:14px}
+</style></head><body><div class="wrap">
+<header><h1 id="title">{{APP_NAME}}</h1><span class="badge" id="plat"></span><span class="badge" id="adb"></span></header>
+<nav id="tabs"></nav><div id="st"></div>
+
+<section data-tab="device"><div id="info"></div></section>
+
+<section data-tab="apps">
+ <div class="bar"><input type="search" id="q"><label class="mut"><input type="checkbox" id="sys"> <span data-t="system"></span></label><button class="sec" id="reloadApps" data-t="reload"></button></div>
+ <div class="row"><span class="k" data-t="installApk"></span><input type="file" id="apk" accept=".apk,application/vnd.android.package-archive"><button id="doInstall" data-t="install"></button><progress id="prog" class="hide" max="1" value="0"></progress></div>
+ <div id="apps"></div>
+</section>
+
+<section data-tab="remote">
+ <div class="pad">
+  <span></span><button data-key="DPAD_UP">▲</button><span></span>
+  <button data-key="DPAD_LEFT">◀</button><button data-key="DPAD_CENTER">OK</button><button data-key="DPAD_RIGHT">▶</button>
+  <span></span><button data-key="DPAD_DOWN">▼</button><span></span>
+ </div>
+ <div class="keys">
+  <button class="sec" data-key="BACK" data-t="back"></button><button class="sec" data-key="HOME" data-t="home"></button><button class="sec" data-key="MENU" data-t="menu"></button>
+  <button class="sec" data-key="APP_SWITCH" data-t="recents"></button><button class="sec" data-key="VOLUME_DOWN">🔉</button><button class="sec" data-key="VOLUME_MUTE">🔇</button>
+  <button class="sec" data-key="VOLUME_UP">🔊</button><button class="sec" data-key="MEDIA_PLAY_PAUSE">⏯</button><button class="sec" data-key="MEDIA_REWIND">⏪</button>
+  <button class="sec" data-key="MEDIA_FAST_FORWARD">⏩</button><button class="sec" data-key="SETTINGS" data-t="settingsKey"></button>
+ </div>
+ <h2 data-t="typeText"></h2>
+ <div class="bar"><input type="text" id="txt" maxlength="500"><button id="sendTxt" data-t="send"></button><button class="sec" data-key="DEL">⌫</button><button class="sec" data-key="ENTER">⏎</button></div>
+ <p class="mut" data-t="keyboardHint"></p>
+ <h2 data-t="power"></h2>
+ <div class="bar"><button class="sec" data-power="sleep" data-t="sleep"></button><button class="sec" data-power="wake" data-t="wake"></button><button class="danger" data-power="reboot" data-t="reboot"></button></div>
+</section>
+
+<section data-tab="screen">
+ <div class="bar"><button id="snap" data-t="snap"></button><label class="mut"><input type="checkbox" id="auto"> <span data-t="autoRefresh"></span></label><a class="btn sec" id="saveShot" download="screen.png" data-t="save"></a></div>
+ <p class="mut" data-t="tapHint"></p>
+ <img id="shot" alt="">
+</section>
+
+<section data-tab="asettings">
+ <div class="bar"><select id="ns"><option>global</option><option>secure</option><option>system</option></select><input type="search" id="sq"><button class="sec" id="loadS" data-t="reload"></button></div>
+ <div class="row"><input type="text" id="nk" placeholder="key"><input type="text" id="nv" placeholder="value"><button id="putS" data-t="setValue"></button></div>
+ <p class="mut" data-t="settingsWarn"></p>
+ <div id="slist"></div>
+</section>
+
+<section data-tab="shell">
+ <p class="mut" data-t="shellHint"></p>
+ <div class="bar"><input type="text" id="shIn" placeholder="dumpsys battery"><button id="shRun" data-t="run"></button></div>
+ <div id="shOut"></div>
+</section>
+
+<section data-tab="agent">
+ <div class="bar"><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
+ <div id="form"></div>
+ <h2 data-t="log"></h2><div class="bar"><a class="btn" id="dl" data-t="download"></a><button class="sec" id="clr" data-t="clearView"></button></div>
+ <div id="log"></div>
+</section>
+</div>
 <script>
 const T=new URLSearchParams(location.search).get('token')||'';
 const L=(navigator.language||'en').slice(0,2);const lang=['ar','de'].includes(L)?L:'en';
 if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}
-const tr=o=>o[lang]||o.en;
-const api=(p,opt)=>fetch(p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T),opt).then(r=>r.json());
+const I={
+ device:['الجهاز','Device','Gerät'],apps:['التطبيقات','Apps','Apps'],remote:['التحكم','Remote','Fernbedienung'],screen:['الشاشة','Screen','Bildschirm'],
+ asettings:['إعدادات أندرويد','Android settings','Android-Einstellungen'],shell:['Shell','Shell','Shell'],agent:['الوكيل والسجل','Agent & log','Agent & Protokoll'],
+ system:['تطبيقات النظام','System apps','System-Apps'],reload:['تحديث','Reload','Neu laden'],installApk:['تثبيت ملف APK','Install an APK','APK installieren'],install:['تثبيت','Install','Installieren'],
+ launch:['فتح','Open','Öffnen'],stop:['إيقاف','Stop','Stoppen'],clear:['مسح البيانات','Clear data','Daten löschen'],uninstall:['حذف','Uninstall','Deinstallieren'],
+ disable:['تعطيل','Disable','Deaktivieren'],enable:['تفعيل','Enable','Aktivieren'],restore:['استرجاع','Restore','Wiederherstellen'],
+ back:['رجوع','Back','Zurück'],home:['الرئيسية','Home','Home'],menu:['القائمة','Menu','Menü'],recents:['الأخيرة','Recents','Zuletzt'],settingsKey:['الإعدادات','Settings','Einstellungen'],
+ typeText:['كتابة نص','Type text','Text eingeben'],send:['إرسال','Send','Senden'],keyboardHint:['يمكنك أيضاً استخدام أسهم لوحة المفاتيح و Enter و Esc هنا. النص بالأحرف اللاتينية فقط (قيد من أندرويد).','You can also use the arrow keys, Enter and Esc here. Latin characters only (Android limit).','Auch Pfeiltasten, Enter und Esc funktionieren. Nur lateinische Zeichen (Android-Grenze).'],
+ power:['الطاقة','Power','Energie'],sleep:['سكون','Sleep','Ruhezustand'],wake:['إيقاظ','Wake','Aufwecken'],reboot:['إعادة تشغيل','Reboot','Neustart'],
+ snap:['لقطة الآن','Capture','Aufnehmen'],autoRefresh:['تحديث تلقائي','Auto refresh','Automatisch'],save:['حفظ','Save','Speichern'],tapHint:['انقر على الصورة للنقر على الشاشة نفسها.','Click the picture to tap the real screen.','Klick ins Bild tippt auf den echten Bildschirm.'],
+ setValue:['ضبط','Set','Setzen'],settingsWarn:['تنبيه: تغيير الإعدادات المخفية قد يغيّر سلوك الجهاز. اترك القيمة فارغة واضغط ضبط لحذف المفتاح.','Careful: hidden settings can change how the device behaves. Leave the value empty and press Set to delete the key.','Vorsicht: versteckte Einstellungen ändern das Geräteverhalten. Leerer Wert + Setzen löscht den Schlüssel.'],
+ shellHint:['أوامر Shell حرّة. يجب تفعيلها أولاً من إعدادات الوكيل.','Free shell commands. Turn them on in the agent settings first.','Freie Shell-Befehle. Zuerst in den Agent-Einstellungen einschalten.'],run:['تشغيل','Run','Ausführen'],
+ testAdb:['اختبار ADB','Test ADB','ADB testen'],resetKey:['إعادة مفتاح ADB','Reset ADB key','ADB-Schlüssel zurücksetzen'],renewToken:['تجديد الرمز','Renew token','Token erneuern'],
+ log:['السجل','Log','Protokoll'],download:['تنزيل','Download','Herunterladen'],clearView:['مسح العرض','Clear view','Ansicht leeren'],
+ sure:['متأكد؟','Are you sure?','Sicher?'],done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmOnDevice:['أكّد العملية على شاشة الجهاز','Confirm on the device screen','Am Gerät bestätigen'],
+ search:['بحث','Search','Suchen'],adbOk:['ADB متصل','ADB connected','ADB verbunden'],adbNo:['ADB غير متاح','ADB unavailable','ADB nicht verfügbar'],
+ model:['الطراز','Model','Modell'],android:['أندرويد','Android','Android'],screenS:['الشاشة','Screen','Bildschirm'],ram:['الذاكرة','RAM','RAM'],storage:['التخزين','Storage','Speicher'],
+ battery:['البطارية','Battery','Akku'],uptime:['مدة التشغيل','Uptime','Laufzeit'],agentV:['إصدار الوكيل','Agent version','Agent-Version'],free:['متاح','free','frei'],
+ newTokenMsg:['تم تجديد الرمز. سيتم فتح الرابط الجديد.','Token renewed. Opening the new link.','Token erneuert. Neuer Link wird geöffnet.'],uploading:['جارٍ الرفع والتثبيت…','Uploading and installing…','Hochladen und installieren…']
+};
+const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+const $=id=>document.getElementById(id);
+const q=p=>p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T);
+async function api(p,opt){const r=await fetch(q(p),opt);const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
+const post=(p,o)=>api(p,{method:'POST',body:JSON.stringify(o)});
+function st(m,bad){$('st').textContent=m;$('st').style.color=bad?'var(--bad)':''}
+async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&r.via==='confirm-on-device'||r&&r.via==='installer'?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+e.message,true)}}
+const fmtB=n=>n>1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
+
+// tabs
+const tabs=['device','apps','remote','screen','asettings','shell','agent'];let cur='';
+function show(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ if(k==='device')loadInfo();if(k==='apps'&&!apps.length)loadApps();if(k==='asettings'&&!sdata)loadS();if(k==='agent'&&!window._schema)loadAgent()}
+tabs.forEach(k=>{const b=document.createElement('button');b.textContent=t(k);b.dataset.k=k;b.onclick=()=>show(k);$('tabs').appendChild(b)});
+
+// device
+async function loadInfo(){try{const d=await api('/api/info');$('plat').textContent=d.platform;
+ const a=d.adb.state;$('adb').textContent='ADB: '+a;$('adb').className='badge '+(a==='ok'?'ok':a==='unknown'||a==='connecting'?'':'bad');
+ $('title').textContent=d.manufacturer+' '+d.model;
+ const rows=[[t('model'),d.manufacturer+' '+d.model+' ('+d.device+')'],[t('android'),d.android+' / API '+d.sdk],[t('screenS'),d.screen.w+'×'+d.screen.h+' @'+d.screen.dpi+'dpi'],
+  [t('ram'),fmtB(d.ram.free)+' '+t('free')+' / '+fmtB(d.ram.total)],[t('storage'),fmtB(d.storage.free)+' '+t('free')+' / '+fmtB(d.storage.total)],
+  [t('uptime'),Math.floor(d.uptimeSec/3600)+' h '+Math.floor(d.uptimeSec%3600/60)+' min'],[t('agentV'),d.agent.version+' ('+d.agent.build+')'],['ADB',a+(d.adb.error?' — '+d.adb.error:'')],['ABI',d.abi]];
+ if(d.battery)rows.splice(5,0,[t('battery'),d.battery.percent+'%'+(d.battery.plugged?' ⚡':'')]);
+ $('info').innerHTML='';rows.forEach(([k,v])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span class="k"></span><span class="v"></span>';r.children[0].textContent=k;r.children[1].textContent=v;$('info').appendChild(r)})}catch(e){st(e.message,true)}}
+
+// apps
+let apps=[];
+async function loadApps(){try{apps=await api('/api/apps'+($('sys').checked?'?system=1':''));renderApps()}catch(e){st(e.message,true)}}
+function renderApps(){const f=$('q').value.toLowerCase();const box=$('apps');box.innerHTML='';
+ for(const a of apps){if(f&&!(a.label.toLowerCase().includes(f)||a.pkg.includes(f)))continue;
+  const d=document.createElement('div');d.className='app';
+  const img=document.createElement('img');img.loading='lazy';img.src=q('/api/app/icon?pkg='+encodeURIComponent(a.pkg));img.alt='';
+  const n=document.createElement('div');n.className='n';const b=document.createElement('b');b.textContent=a.label+(a.enabled?'':' ⛔');const s=document.createElement('small');s.textContent=a.pkg+' · '+a.version+(a.system?' · system':'');n.append(b,s);
+  const acts=document.createElement('div');acts.className='acts';
+  const btn=(k,cls,confirmIt)=>{const x=document.createElement('button');x.textContent=t(k);x.className=cls||'sec';x.onclick=async()=>{if(confirmIt&&!confirm(t('sure')+' '+t(k)+': '+a.label))return;x.disabled=true;const r=await act(()=>post('/api/app',{pkg:a.pkg,action:k}));x.disabled=false;if(r&&k!=='launch'&&k!=='stop')loadApps()};acts.appendChild(x)};
+  if(a.launchable)btn('launch','');btn('stop');btn('clear','sec',true);btn(a.enabled?'disable':'enable','sec',a.enabled);btn('uninstall','danger',true);
+  d.append(img,n,acts);box.appendChild(d)}}
+$('q').placeholder=t('search');$('q').oninput=renderApps;$('sys').onchange=loadApps;$('reloadApps').onclick=loadApps;
+$('doInstall').onclick=()=>{const f=$('apk').files[0];if(!f)return;const x=new XMLHttpRequest();x.open('POST',q('/api/install'));
+ $('prog').classList.remove('hide');$('doInstall').disabled=true;st(t('uploading'));
+ x.upload.onprogress=e=>{if(e.lengthComputable)$('prog').value=e.loaded/e.total};
+ x.onloadend=()=>{$('prog').classList.add('hide');$('doInstall').disabled=false;let r={};try{r=JSON.parse(x.responseText)}catch(e){}
+  if(x.status===200&&r.ok){st('✓ '+t('done')+' — '+(r.output||'')+(r.via==='installer'?' — '+t('confirmOnDevice'):''));loadApps()}else st('✗ '+t('fail')+': '+(r.output||r.error||x.status),true)};
+ x.send(f)};
+
+// remote
+const key=(k,long)=>act(()=>post('/api/input',{key:k,long:!!long}));
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>key(b.dataset.key));
+document.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{if(b.dataset.power==='reboot'&&!confirm(t('sure')))return;act(()=>post('/api/power',{action:b.dataset.power}))});
+$('sendTxt').onclick=()=>{const v=$('txt').value;if(v)act(()=>post('/api/input',{text:v})).then(r=>{if(r)$('txt').value=''})};
+const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK'};
+document.addEventListener('keydown',e=>{if(cur!=='remote'&&cur!=='screen')return;if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const k=kmap[e.key];if(k){e.preventDefault();key(k).then(()=>cur==='screen'&&snap())}});
+
+// screen
+let shotUrl='',shotW=0,timer=null,busy=false;
+async function snap(){if(busy)return;busy=true;try{const r=await fetch(q('/api/screenshot'));if(!r.ok)throw new Error(await r.text());const b=await r.blob();
+ if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);$('shot').src=shotUrl;$('saveShot').href=shotUrl}catch(e){st(e.message,true)}busy=false}
+$('snap').onclick=snap;$('auto').onchange=()=>{clearInterval(timer);if($('auto').checked)timer=setInterval(()=>cur==='screen'&&snap(),2000)};
+$('shot').onclick=e=>{const im=$('shot');const x=Math.round(e.offsetX*im.naturalWidth/im.clientWidth),y=Math.round(e.offsetY*im.naturalHeight/im.clientHeight);act(()=>post('/api/input',{tap:[x,y]})).then(()=>setTimeout(snap,400))};
+
+// android settings
+let sdata=null;
+async function loadS(){try{sdata=await api('/api/android-settings?ns='+$('ns').value);renderS()}catch(e){st(e.message,true)}}
+function renderS(){const f=$('sq').value.toLowerCase();const box=$('slist');box.innerHTML='';
+ for(const [k,v] of Object.entries(sdata||{})){if(f&&!(k.toLowerCase().includes(f)||String(v).toLowerCase().includes(f)))continue;
+  const r=document.createElement('div');r.className='row';const l=document.createElement('span');l.className='k';l.textContent=k;
+  const i=document.createElement('input');i.type='text';i.value=v;const b=document.createElement('button');b.className='sec';b.textContent=t('setValue');
+  b.onclick=()=>{if(!confirm(t('sure')+' '+k+' = '+i.value))return;act(()=>post('/api/android-settings',{ns:$('ns').value,key:k,value:i.value})).then(r=>{if(r)i.value=r.value})};
+  r.append(l,i,b);box.appendChild(r)}}
+$('ns').onchange=loadS;$('loadS').onclick=loadS;$('sq').placeholder=t('search');$('sq').oninput=renderS;
+$('putS').onclick=()=>{const k=$('nk').value.trim(),v=$('nv').value;if(!k||!confirm(t('sure')+' '+k+' = '+v))return;act(()=>post('/api/android-settings',v===''?{ns:$('ns').value,key:k}:{ns:$('ns').value,key:k,value:v})).then(r=>r&&loadS())};
+
+// shell
+$('shRun').onclick=async()=>{const c=$('shIn').value;if(!c)return;const r=await act(()=>post('/api/shell',{cmd:c}));if(r){$('shOut').textContent+='$ '+c+'\n'+r.output+'\n[rc='+r.rc+']\n\n';$('shOut').scrollTop=1e9}};
+$('shIn').onkeydown=e=>{if(e.key==='Enter')$('shRun').click()};
+
+// agent settings + log (shared schema with the on-screen panel)
 let vals={},timers={};
-function save(k,v){vals[k]=v;clearTimeout(timers[k]);timers[k]=setTimeout(async()=>{
- const r=await api('/api/settings',{method:'POST',body:JSON.stringify({[k]:v})});
- document.getElementById('st').textContent='✓ '+new Date().toLocaleTimeString();
+function save(k,v){vals[k]=v;clearTimeout(timers[k]);timers[k]=setTimeout(async()=>{await api('/api/settings',{method:'POST',body:JSON.stringify({[k]:v})});st('✓ '+new Date().toLocaleTimeString());
  if(k==='preset'){vals=await api('/api/settings');render(window._schema)}},150)}
-function render(schema){const f=document.getElementById('form');f.innerHTML='';let g='';
+function render(schema){const f=$('form');f.innerHTML='';let g='';
 for(const x of schema){const gl=tr(x.group);if(gl!==g){g=gl;const h=document.createElement('h2');h.textContent=g;f.appendChild(h)}
  const row=document.createElement('div');row.className='row';const lab=document.createElement('label');lab.textContent=tr(x.label);row.appendChild(lab);
  const val=vals[x.key];let el,out;
@@ -40,13 +202,14 @@ for(const x of schema){const gl=tr(x.group);if(gl!==g){g=gl;const h=document.cre
  else if(x.type==='choice'){el=document.createElement('select');for(const o of x.options){const op=document.createElement('option');op.value=o.value;op.textContent=tr(o.label);if(o.value===val)op.selected=true;el.appendChild(op)}el.onchange=()=>save(x.key,el.value)}
  else{el=document.createElement('input');el.type='text';el.value=val;el.maxLength=300;el.oninput=()=>save(x.key,el.value)}
  row.appendChild(el);if(out)row.appendChild(out);f.appendChild(row)}}
-const logEl=document.getElementById('log');
+const logEl=$('log');
 function addLog(raw){let o;try{o=JSON.parse(raw)}catch(e){return}const d=document.createElement('div');
  d.className=o.l==='error'||o.l==='fatal'?'e':o.l==='warn'?'w':'';d.textContent=o.t+' ['+o.l+'] '+o.tag+': '+o.m+(o.st?'\n'+o.st:'');logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
-document.getElementById('clr').onclick=()=>logEl.innerHTML='';
-document.getElementById('dl').href='/download?token='+encodeURIComponent(T);
-document.getElementById('title').textContent={ar:'{{APP_NAME}} — التحكم',en:'{{APP_NAME}} — Control',de:'{{APP_NAME}} — Steuerung'}[lang];
-document.getElementById('logh').textContent={ar:'سجل الأخطاء',en:'Log',de:'Protokoll'}[lang];
-(async()=>{window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);
- new EventSource('/stream?token='+encodeURIComponent(T)).onmessage=e=>addLog(e.data)})();
+$('clr').onclick=()=>logEl.innerHTML='';$('dl').href=q('/download');
+async function loadAgent(){window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
+$('adbTest').onclick=()=>act(()=>post('/api/adb',{action:'test'})).then(loadInfo);
+$('adbReset').onclick=()=>{if(confirm(t('sure')))act(()=>post('/api/adb',{action:'reset-key'}))};
+$('rotate').onclick=async()=>{if(!confirm(t('sure')))return;const r=await act(()=>post('/api/token',{}));if(r&&r.token){alert(t('newTokenMsg'));location.href='/?token='+r.token}};
+
+show('device');
 </script></body></html>

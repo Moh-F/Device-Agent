@@ -3,6 +3,7 @@ package com.mohdev.deviceagent
 
 import android.app.Application
 import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.Settings
 
 class App : Application() {
@@ -11,5 +12,6 @@ class App : Application() {
         AppLog.init(this)
         Settings.init(this)
         Settings.syncFromSystem()
+        DeviceShell.init(this)
     }
 }

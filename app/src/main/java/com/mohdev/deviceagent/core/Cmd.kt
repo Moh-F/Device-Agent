@@ -1,0 +1,90 @@
+// Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
+package com.mohdev.deviceagent.core
+
+/**
+ * Pure helpers (no Android APIs, unit-tested) that turn browser input into SAFE shell commands.
+ * Every value that reaches the device shell goes through a validator here or through [q].
+ */
+object Cmd {
+    private val pkgRe = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+    private val keyRe = Regex("^[A-Za-z0-9_.:\\-]{1,128}$")
+    private val keyNameRe = Regex("^KEYCODE_[A-Z0-9_]{1,40}$")
+    val namespaces = listOf("system", "secure", "global")
+
+    /** Single-quotes [s] for /system/bin/sh: abc'd -> 'abc'\''d'. Strips NUL. */
+    fun q(s: String): String = "'" + s.replace("\u0000", "").replace("'", "'\\''") + "'"
+
+    fun validPkg(s: String?): Boolean = s != null && s.length <= 255 && pkgRe.matches(s)
+    fun validNs(s: String?): Boolean = s != null && s in namespaces
+    fun validSettingKey(s: String?): Boolean = s != null && keyRe.matches(s)
+
+    /** Accepts a number (0..999) or KEYCODE_NAME. Returns the argument for "input keyevent" or null. */
+    fun keyArg(s: String?): String? {
+        if (s == null) return null
+        val t = s.trim()
+        t.toIntOrNull()?.let { return if (it in 0..999) it.toString() else null }
+        val n = if (t.startsWith("KEYCODE_")) t else "KEYCODE_" + t.uppercase()
+        return if (keyNameRe.matches(n)) n else null
+    }
+
+    /** "input text" treats %s as space and does not accept a literal space. ASCII only (Android limitation). */
+    fun inputText(s: String): String? {
+        val t = s.take(500)
+        if (t.isEmpty() || t.any { it.code < 32 || it.code > 126 }) return null
+        return "input text " + q(t.replace("%", "\\%").replace(" ", "%s"))
+    }
+
+    fun settingsGet(ns: String, key: String) = "settings get $ns ${q(key)}"
+    fun settingsPut(ns: String, key: String, value: String) = "settings put $ns ${q(key)} ${q(value)}"
+    fun settingsDelete(ns: String, key: String) = "settings delete $ns ${q(key)}"
+    fun settingsList(ns: String) = "settings list $ns"
+
+    /** "a=b\nc=d=e" -> {a: b, c: d=e}. Ignores lines without '='. */
+    fun parseSettingsList(out: String): Map<String, String> {
+        val m = sortedMapOf<String, String>()
+        for (raw in out.lineSequence()) {
+            val l = raw.trimEnd('\r')
+            val i = l.indexOf('=')
+            if (i > 0) m[l.substring(0, i)] = l.substring(i + 1)
+        }
+        return m
+    }
+
+    /** Splits the output of "cmd; echo __rc=$?" into (exitCode, text). */
+    fun parseRc(txt: String): Pair<Int, String> {
+        val i = txt.lastIndexOf("__rc=")
+        if (i < 0) return 1 to txt.replace("\r\n", "\n").trim()
+        val rc = txt.substring(i + 5).trim().takeWhile { it.isDigit() }.toIntOrNull() ?: 1
+        return rc to txt.substring(0, i).replace("\r\n", "\n").trim()
+    }
+
+    /** "[ro.x]: [y]" lines (getprop) -> map. */
+    fun parseProps(out: String): Map<String, String> {
+        val re = Regex("^\\[(.+?)]: \\[(.*)]$")
+        val m = sortedMapOf<String, String>()
+        out.lineSequence().forEach { l -> re.find(l.trim())?.let { m[it.groupValues[1]] = it.groupValues[2] } }
+        return m
+    }
+
+    /** "package:com.a.b" lines (pm list packages) -> package names. */
+    fun parsePackages(out: String): List<String> =
+        out.lineSequence().map { it.trim() }.filter { it.startsWith("package:") }
+            .map { it.removePrefix("package:").substringAfterLast('=') }.filter { validPkg(it) }.toList()
+
+    /** Standard base64 (no line breaks). java.util.Base64 needs API 26; minSdk is 24. */
+    fun base64(b: ByteArray): String {
+        val a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val sb = StringBuilder((b.size + 2) / 3 * 4)
+        var i = 0
+        while (i < b.size) {
+            val n = (b[i].toInt() and 0xff shl 16) or
+                ((if (i + 1 < b.size) b[i + 1].toInt() and 0xff else 0) shl 8) or
+                (if (i + 2 < b.size) b[i + 2].toInt() and 0xff else 0)
+            sb.append(a[n shr 18 and 63]).append(a[n shr 12 and 63])
+            sb.append(if (i + 1 < b.size) a[n shr 6 and 63] else '=')
+            sb.append(if (i + 2 < b.size) a[n and 63] else '=')
+            i += 3
+        }
+        return sb.toString()
+    }
+}
