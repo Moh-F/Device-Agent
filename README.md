@@ -44,6 +44,15 @@ and on your phone/laptop, sign in to the same account. The agent screen then sho
 - Fire TV blocks the agent's own ADB connection (`EOFException`): everything above works without it.
 - Phones (Android 11+): self-ADB on port 5555 only after `adb tcpip 5555` from a computer (optional now).
 
+## Fire TV: remote control through a relay
+
+Fire OS 6 starts no third-party accessibility service and refuses self-ADB, so the Fire TV agent can show its
+screen but cannot press keys itself. Install Device Agent on another Android device that stays on in the same
+home (Google TV, old phone) (no debugging needs to be switched on there). On the Fire TV agent,
+open the Agent tab of its browser page and paste the other agent's link into "Control relay". The Fire TV then
+asks "Allow debugging?" once (tick "always"). Keys, taps, swipes and text then go: browser -> Fire TV agent ->
+relay agent -> network ADB -> Fire TV.
+
 ## Releases (automatic)
 
 Every merge into `main` whose `VERSION_NAME` in `gradle.properties` has no release yet is built, signed and

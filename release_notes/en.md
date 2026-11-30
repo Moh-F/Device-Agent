@@ -1,1 +1,1 @@
-Version 0.2.1: remote control can now be switched on on Fire TV.
+Version 0.3: remote control for Fire TV through a relay device in the home (Google TV or phone running Device Agent).

@@ -125,6 +125,8 @@ object Control {
             if (r != null && r.first == 0) return Result(true, "adb")
         }
         val s = ControlService.instance
+        // Fire OS 6: no accessibility, no self-ADB -> another agent in the home sends the input over network ADB
+        if (s == null && shell != null && Relay.configured()) Relay.send(shell)?.let { return it }
         return when {
             b.has("key") -> keyWithoutAdb(b.optString("key").uppercase())?.let { Result(it, "accessibility") }
                 ?: if (s == null) noService() else Result(false, "accessibility", "this key needs ADB on this device")

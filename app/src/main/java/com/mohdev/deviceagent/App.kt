@@ -6,6 +6,7 @@ import com.mohdev.deviceagent.core.AppLog
 import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.ScreenStream
+import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.Stats
 import com.mohdev.deviceagent.core.Settings
 
@@ -19,5 +20,6 @@ class App : Application() {
         DeviceShell.init(this)
         ScreenStream.init(this)
         Control.init(this)
+        Relay.init(this)
     }
 }

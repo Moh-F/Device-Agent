@@ -25,3 +25,9 @@ CORS is open (`*`) so a central control page can call it; the token is still req
 | POST | `/api/token` | | New token (old links stop working) |
 | GET/POST | `/api/schema`, `/api/settings` | | Agent's own settings (schema-driven) |
 | GET | `/api/log`, `/stream`, `/download` | | Log (JSON, SSE, file) |
+
+## Relay (`POST /api/relay`)
+Runs one input command on another device in the home over network ADB (used by Fire TV agents whose setting
+"relay" points at this agent). Body `{"target":"192.168.178.25","cmd":"input keyevent KEYCODE_HOME"}` or
+`{"target":"…","action":"test"}`. Only `input keyevent|tap|swipe|text '…'` and only private or Tailscale IPv4 targets
+(port 5555 unless given). The target shows "Allow debugging?" once for this agent's key.

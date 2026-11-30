@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+- Control relay for Fire TV: Fire OS 6 starts no third-party accessibility service and blocks self-ADB, so remote input now goes through another Device Agent in the home (Google TV, phone). Set "Control relay" on the Fire TV to that agent's link; it sends the keys, taps, swipes and text over network ADB. The Fire TV asks "Allow debugging?" once for the relay.
+- New API `POST /api/relay` (only the agent's own `input` commands, only private or Tailscale addresses).
+
 ## 0.2.1
 - Fire TV: remote control can now be switched on. Fire OS 6 ignored the control service because it was not exported, and removed it from the list of accessibility services.
 

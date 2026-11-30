@@ -77,6 +77,7 @@ object DeviceApi {
             post && r.path == "/api/shell" -> shell(r.json())
             post && r.path == "/api/adb" -> adb(r.json())
             post && r.path == "/api/control" -> controlAction(r.json())
+            post && r.path == "/api/relay" -> relay(r.json())
             else -> null
         }
     }
@@ -115,7 +116,8 @@ object DeviceApi {
             }
         }
         o.put("adb", JSONObject().put("state", DeviceShell.state.name.lowercase()).put("error", DeviceShell.lastError))
-        o.put("control", JSONObject().put("accessibility", Control.serviceOn).put("canSelfEnable", Control.canEnableSelf()))
+        o.put("control", JSONObject().put("accessibility", Control.serviceOn).put("canSelfEnable", Control.canEnableSelf())
+            .put("relay", Relay.configured()).put("relayError", Relay.lastError))
         o.put("screen", JSONObject().put("state", ScreenStream.state.name.lowercase()).put("viewers", ScreenStream.viewerCount()).put("error", ScreenStream.lastError))
         o.put("display", JSONObject().put("w", dm.widthPixels).put("h", dm.heightPixels))
         return o
@@ -335,6 +337,21 @@ object DeviceApi {
         "screen-consent" -> { ScreenStream.requestConsent(); Resp.ok() }
         "screen-stop" -> { ScreenStream.release(); Resp.ok() }
         else -> Resp.err("action: enable, screen-consent or screen-stop")
+    }
+
+    /** Relay side: run one of the agent's input commands on another device in the home over network ADB. */
+    private fun relay(b: JSONObject): Resp {
+        val target = b.optString("target")
+        val cmd = if (b.optString("action") == "test") "echo ok" else b.optString("cmd")
+        return runCatching { Relay.run(target, cmd) }.fold(
+            { Resp.json(JSONObject().put("ok", it.first == 0).put("output", it.second.take(2000)), if (it.first == 0) 200 else 500) },
+            { e ->
+                val why = e.message ?: e.toString()
+                val hint = if (why.contains("authoris", true) || why.contains("timed out", true)) " | accept 'Allow debugging?' on $target" else ""
+                AppLog.w("relay", "to $target failed: $why")
+                Resp.json(JSONObject().put("ok", false).put("error", why + hint), if (e is IllegalArgumentException) 400 else 502)
+            },
+        )
     }
 
     private fun adb(b: JSONObject): Resp {

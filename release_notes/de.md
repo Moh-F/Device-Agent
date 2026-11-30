@@ -1,1 +1,1 @@
-Version 0.2.1: Fernsteuerung lässt sich jetzt auch auf Fire TV einschalten.
+Version 0.3: Fernsteuerung für Fire TV über ein Relais-Gerät im Haus (Google TV oder Handy mit Device Agent).

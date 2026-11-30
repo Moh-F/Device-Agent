@@ -60,6 +60,7 @@ import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.Qr
+import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.adaptive
@@ -101,6 +102,7 @@ fun MainScreen() {
     if (remote.isEmpty()) useRemote.value = false
     val shown = if (useRemote.value) remote else local
     val controlOn = remember(tick) { Control.serviceOn }   // not Compose state: re-read every 5 s
+    val relayOn = remember(tick) { Relay.configured() }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(brush)) {
         val wide = maxWidth > maxHeight
@@ -131,14 +133,14 @@ fun MainScreen() {
                     ScreenStream.State.WAITING_CONSENT -> Names.stConsent
                     ScreenStream.State.OFF -> Names.stOnDemand
                 }.get(lang), ScreenStream.state != ScreenStream.State.OFF, acc, fg, muted)
-                StatusRow(Names.remoteControl.get(lang), (if (controlOn) Names.stOn else Names.stOff).get(lang), controlOn, acc, fg, muted)
+                StatusRow(Names.remoteControl.get(lang), (if (controlOn) Names.stOn else if (relayOn) Names.stRelay else Names.stOff).get(lang), controlOn || relayOn, acc, fg, muted)
                 StatusRow("ADB", DeviceShell.state.name.lowercase(), DeviceShell.state == DeviceShell.State.OK, acc, fg, muted)
                 StatusRow("Tailscale", if (remote.isNotEmpty()) Names.stOn.get(lang) else Names.stNotFound.get(lang), remote.isNotEmpty(), acc, fg, muted)
                 Spacer(Modifier.height(16.dp))
                 val first = remember { FocusRequester() }
                 LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!controlOn) {
+                    if (!controlOn && !relayOn) {
                         AgentButton(Names.enableControl.get(lang), acc, Modifier.focusRequester(first)) { if (!Control.enableSelfIfPermitted()) Control.openSettings() }
                     }
                     if (ScreenStream.state == ScreenStream.State.OFF) {
