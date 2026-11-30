@@ -1,1 +1,1 @@
-Version 0.3.2: the agent restarts itself after every update, so the relay stays reachable.
+Version 0.3.3: longer wait for the relay; an old error disappears once the next input works.

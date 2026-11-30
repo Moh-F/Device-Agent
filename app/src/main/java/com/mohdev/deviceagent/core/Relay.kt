@@ -60,7 +60,8 @@ object Relay {
         val me = LanServer.lanIp() ?: return Control.Result(false, "relay", "no LAN address")
         return try {
             val c = URL("$base/api/relay?token=$token").openConnection() as HttpURLConnection
-            c.connectTimeout = 3_000; c.readTimeout = 15_000
+            // the first command after a new key waits for "Allow debugging?" on this screen (relay waits up to 40 s)
+            c.connectTimeout = 3_000; c.readTimeout = 45_000
             c.requestMethod = "POST"; c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(JSONObject().put("target", me).put("cmd", cmd).toString().toByteArray()) }
