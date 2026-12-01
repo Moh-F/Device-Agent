@@ -31,3 +31,9 @@ Runs one input command on another device in the home over network ADB (used by F
 "relay" points at this agent). Body `{"target":"192.168.178.25","cmd":"input keyevent KEYCODE_HOME"}` or
 `{"target":"…","action":"test"}`. Only `input keyevent|tap|swipe|text '…'` and only private or Tailscale IPv4 targets
 (port 5555 unless given). The target shows "Allow debugging?" once for this agent's key.
+
+## Setup (`GET /api/setup`, `POST /api/setup`)
+
+One-time hands-free setup. `GET` returns `{done, screenWithoutDialog, backgroundStart, secureSettings, commands[]}`.
+`POST` runs the commands over the agent's own ADB (accept "Allow debugging?" once; not on Fire OS) and returns
+`{result, status}`. From a computer: `.\scripts\provision-device.ps1 -Device <ip>`.

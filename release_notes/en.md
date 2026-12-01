@@ -1,1 +1,1 @@
-Version 0.3.3: longer wait for the relay; an old error disappears once the next input works.
+Version 0.4.0: on-screen settings button for touch, settings menu in sections, one-time automatic setup: live view and control without "Start now".

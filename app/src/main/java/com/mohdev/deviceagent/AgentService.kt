@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.content.ContextCompat
 import com.mohdev.deviceagent.core.AppLog
+import com.mohdev.deviceagent.core.Control
+import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
@@ -43,7 +45,11 @@ class AgentService : Service() {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Provision.autoRun()   // one-time hands-free setup (screen without dialog, control service) where self-ADB works
+        Control.enableSelfIfPermitted(auto = true)
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         ScreenStream.release()

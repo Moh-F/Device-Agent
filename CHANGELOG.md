@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- Settings button on the main screen, so phones, tablets and laptops (no remote, no menu key) open the settings by touch. On narrow screens the menu covers the whole screen.
+- Settings menu in main sections (Control & access, Appearance, System, Tools) with sub-headers; every row and the ‹ › arrows work by touch, Back goes up one level. The browser page shows the same sections.
+- One-time automatic setup (Tools, or `scripts/provision-device.ps1` from a computer): screen capture without the "Start now" dialog (appop PROJECT_MEDIA), start from the background, control service switched on by the agent (WRITE_SECURE_SETTINGS, and ACCESS_RESTRICTED_SETTINGS on Android 13+), no battery limits. The agent runs it by itself over its own ADB where the device allows it (not Fire OS). New API `GET/POST /api/setup`.
+
 ## 0.3.3
 - Relay: the target waits up to 45 s for the relay (was 15 s), long enough for the first command that waits for "Allow debugging?" and for a busy device right after a restart. Before, such a press ended with "SocketTimeoutException: timeout" although the key arrived.
 - The agent switches its control service on by itself only once per start. On Google TV a device policy removes it again, and the agent repeated the attempt every 5 s, filling the log.

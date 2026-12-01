@@ -19,12 +19,28 @@ class FChoice(key: String, group: Tri, label: Tri, val def: String, val options:
 class FText(key: String, group: Tri, label: Tri, val def: String) : Field(key, group, label)
 
 object Schema {
-    private val gContent = Tri("المحتوى", "Content", "Inhalt")
-    private val gLayout = Tri("التخطيط والمسافات", "Layout & spacing", "Layout & Abstände")
-    private val gSizes = Tri("أحجام الخطوط", "Font sizes", "Schriftgrößen")
+    // Sub-groups (headers inside a section). Order inside a group = order in [fields].
+    private val gAccess = Tri("الوصول من المتصفح", "Browser access", "Zugriff im Browser")
+    private val gStream = Tri("البث المباشر", "Live view", "Live-Ansicht")
+    private val gStart = Tri("التشغيل التلقائي", "Automatic start", "Automatischer Start")
+    private val gExpert = Tri("للخبراء", "Experts", "Experten")
     private val gColors = Tri("الألوان", "Colors", "Farben")
-    private val gSystem = Tri("النظام", "System", "System")
-    private val gAgent = Tri("الوكيل", "Agent", "Agent")
+    private val gText = Tri("النصوص والأرقام", "Text & digits", "Text & Ziffern")
+    private val gLayout = Tri("الشاشة", "Screen", "Bildschirm")
+    private val gLang = Tri("اللغة", "Language", "Sprache")
+    private val gUpdates = Tri("التحديثات", "Updates", "Updates")
+    private val gPrivacy = Tri("الخصوصية", "Privacy", "Datenschutz")
+
+    /** Main sections of the settings menu, each with its sub-groups (TV panel and phone page). */
+    class Section(val id: String, val icon: String, val title: Tri, val groups: List<Tri>)
+
+    val sections = listOf(
+        Section("control", "🎮", Tri("التحكم والوصول", "Control & access", "Steuerung & Zugriff"), listOf(gAccess, gStream, gStart, gExpert)),
+        Section("look", "🎨", Tri("المظهر", "Appearance", "Darstellung"), listOf(gColors, gText, gLayout)),
+        Section("system", "⚙", Tri("النظام", "System", "System"), listOf(gLang, gUpdates, gPrivacy)),
+    )
+
+    fun sectionOf(f: Field): Section = sections.first { f.group in it.groups }
 
     val presets = listOf(
         "midnight" to Tri("منتصف الليل", "Midnight", "Mitternacht"),
@@ -34,7 +50,15 @@ object Schema {
     )
 
     val fields: List<Field> = listOf(
-        // Appearance (extend with your app's own fields; the TV panel and the phone page are generated from this list)
+        // Control & access
+        FBool("lanServer", gAccess, Tri("التحكم بالجهاز من المتصفح", "Browser control of this device", "Gerätesteuerung im Browser"), true),
+        FText("relay", gAccess, Tri("جهاز وسيط للتحكم (رابط وكيل على جهاز آخر، لـ Fire TV)", "Control relay (link of an agent on another device, for Fire TV)", "Steuer-Relais (Link eines Agenten auf einem anderen Gerät, für Fire TV)"), ""),
+        FChoice("streamQuality", gStream, Tri("جودة البث المباشر", "Live view quality", "Qualität der Live-Ansicht"), "medium",
+            listOf("low" to Tri("منخفضة (للإنترنت البطيء)", "Low (slow internet)", "Niedrig (langsames Internet)"), "medium" to Tri("متوسطة 720p", "Medium 720p", "Mittel 720p"), "high" to Tri("عالية 1080p", "High 1080p", "Hoch 1080p"))),
+        FBool("autoStart", gStart, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل والتحديث", "Start the agent after reboot and update", "Agent nach Neustart und Update starten"), true),
+        FBool("allowShell", gExpert, Tri("السماح بأوامر Shell حرّة", "Allow free shell commands", "Freie Shell-Befehle erlauben"), false),
+
+        // Appearance
         FChoice("preset", gColors, Tri("نمط جاهز (يغيّر الألوان)", "Preset (sets the colors)", "Vorlage (setzt Farben)"), "midnight", presets),
         FColor("bgColor", gColors, Tri("لون الخلفية 1", "Background 1", "Hintergrund 1"), "#0B1220"),
         FColor("bg2Color", gColors, Tri("لون الخلفية 2", "Background 2", "Hintergrund 2"), "#13264A"),
@@ -42,26 +66,20 @@ object Schema {
         FColor("textColor", gColors, Tri("لون النص", "Text color", "Textfarbe"), "#F1F5F9"),
         FColor("mutedColor", gColors, Tri("لون النص الثانوي", "Secondary text", "Sekundärtext"), "#94A3B8"),
         FColor("accentColor", gColors, Tri("لون التمييز", "Accent color", "Akzentfarbe"), "#22D3EE"),
-        FInt("titleSize", gSizes, Tri("حجم العنوان", "Title size", "Titelgröße"), 40, 20, 200, 4, "sp"),
-        FInt("screenPad", gLayout, Tri("هامش الشاشة (Overscan)", "Screen margin (overscan)", "Bildschirmrand (Overscan)"), 48, 0, 200, 4, "dp"),
-        FChoice("digits", gContent, Tri("شكل الأرقام", "Digits", "Ziffern"), "western",
+        FInt("titleSize", gText, Tri("حجم العنوان", "Title size", "Titelgröße"), 40, 20, 200, 4, "sp"),
+        FChoice("digits", gText, Tri("شكل الأرقام", "Digits", "Ziffern"), "western",
             listOf("western" to Tri("0 1 2 3", "0 1 2 3", "0 1 2 3"), "arabic" to Tri("٠ ١ ٢ ٣", "٠ ١ ٢ ٣", "٠ ١ ٢ ٣"))),
+        FInt("screenPad", gLayout, Tri("هامش الشاشة (Overscan)", "Screen margin (overscan)", "Bildschirmrand (Overscan)"), 48, 0, 200, 4, "dp"),
+        FBool("burnIn", gLayout, Tri("حماية الشاشة (تحريك طفيف)", "Burn-in protection (tiny shift)", "Einbrennschutz (kleine Verschiebung)"), true),
+        FBool("showRibbon", gLayout, Tri("شريط رقم الإصدار", "Version ribbon", "Versionsband"), true),
 
         // System (keep: required by the app-standards baseline)
-        FChoice("language", gSystem, Tri("اللغة", "Language", "Sprache"), "system",
+        FChoice("language", gLang, Tri("اللغة", "Language", "Sprache"), "system",
             listOf("system" to Tri("لغة النظام", "System", "System"), "ar" to Tri("العربية", "العربية", "العربية"), "en" to Tri("English", "English", "English"), "de" to Tri("Deutsch", "Deutsch", "Deutsch"))),
-        FBool("showRibbon", gSystem, Tri("شريط رقم الإصدار", "Version ribbon", "Versionsband"), true),
-        FBool("burnIn", gSystem, Tri("حماية الشاشة (تحريك طفيف)", "Burn-in protection (tiny shift)", "Einbrennschutz (kleine Verschiebung)"), true),
-        FBool("checkUpdates", gSystem, Tri("فحص التحديث عند التشغيل", "Check for updates on start", "Beim Start nach Updates suchen"), true),
-        FChoice("updateMode", gSystem, Tri("نمط التحديث", "Update mode", "Update-Modus"), "prompt",
+        FBool("checkUpdates", gUpdates, Tri("فحص التحديث عند التشغيل", "Check for updates on start", "Beim Start nach Updates suchen"), true),
+        FChoice("updateMode", gUpdates, Tri("نمط التحديث", "Update mode", "Update-Modus"), "prompt",
             listOf("prompt" to Tri("اسألني", "Ask me", "Nachfragen"), "auto" to Tri("نزّل تلقائياً ثم اسأل", "Auto-download, then ask", "Auto-Download, dann fragen"))),
-        FBool("stats", gSystem, Tri("إحصاءات مجهولة وتقارير الأخطاء (بدون بيانات شخصية)", "Anonymous statistics and error reports (no personal data)", "Anonyme Statistik und Fehlerberichte (keine persönlichen Daten)"), true),
-        FBool("lanServer", gAgent, Tri("التحكم بالجهاز من المتصفح (الشبكة المحلية)", "Browser control of this device (LAN)", "Gerätesteuerung im Browser (LAN)"), true),
-        FBool("autoStart", gAgent, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل", "Start the agent after reboot", "Agent nach Neustart starten"), true),
-        FChoice("streamQuality", gAgent, Tri("جودة البث المباشر", "Live view quality", "Qualität der Live-Ansicht"), "medium",
-            listOf("low" to Tri("منخفضة (للإنترنت البطيء)", "Low (slow internet)", "Niedrig (langsames Internet)"), "medium" to Tri("متوسطة 720p", "Medium 720p", "Mittel 720p"), "high" to Tri("عالية 1080p", "High 1080p", "Hoch 1080p"))),
-        FText("relay", gAgent, Tri("جهاز وسيط للتحكم (رابط وكيل على جهاز آخر، لـ Fire TV)", "Control relay (link of an agent on another device, for Fire TV)", "Steuer-Relais (Link eines Agenten auf einem anderen Gerät, für Fire TV)"), ""),
-        FBool("allowShell", gAgent, Tri("السماح بأوامر Shell حرّة (للخبراء)", "Allow free shell commands (experts)", "Freie Shell-Befehle erlauben (Experten)"), false),
+        FBool("stats", gPrivacy, Tri("إحصاءات مجهولة وتقارير الأخطاء (بدون بيانات شخصية)", "Anonymous statistics and error reports (no personal data)", "Anonyme Statistik und Fehlerberichte (keine persönlichen Daten)"), true),
     )
 
     private val byKey = fields.associateBy { it.key }
@@ -177,6 +195,7 @@ object Settings {
             val o = JSONObject()
             o.put("key", f.key)
             o.put("group", triJson(f.group))
+            Schema.sectionOf(f).let { o.put("section", it.id); o.put("sectionTitle", triJson(it.title)) }
             o.put("label", triJson(f.label))
             when (f) {
                 is FInt -> { o.put("type", "int"); o.put("min", f.min); o.put("max", f.max); o.put("step", f.step); o.put("unit", f.unit) }

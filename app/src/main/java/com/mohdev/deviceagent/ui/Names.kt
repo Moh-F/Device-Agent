@@ -4,7 +4,7 @@ package com.mohdev.deviceagent.ui
 import com.mohdev.deviceagent.core.Tri
 
 object Names {
-    val hint = Tri("زر القائمة (☰) في الريموت = الإعدادات", "Menu (☰) on the remote = settings", "Menü-Taste (☰) = Einstellungen")
+    val hint = Tri("الإعدادات: زر القائمة (☰) في الريموت أو الزر في أعلى الشاشة", "Settings: menu key (☰) on the remote or the button at the top", "Einstellungen: Menü-Taste (☰) oder die Schaltfläche oben")
     val liveScreen = Tri("البث المباشر", "Live screen", "Live-Bild")
     val remoteControl = Tri("التحكم عن بعد", "Remote control", "Fernsteuerung")
     val stStreaming = Tri("يُبث الآن", "streaming", "wird übertragen")
