@@ -1,1 +1,1 @@
-Version 0.3.3: längere Wartezeit für das Relais; alte Fehler verschwinden, sobald die nächste Eingabe klappt.
+Version 0.4.0: Einstellungs-Schaltfläche zum Antippen, Einstellungen in Bereichen, einmalige Auto-Einrichtung: Live-Bild und Steuerung ohne "Jetzt starten".

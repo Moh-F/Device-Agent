@@ -78,6 +78,8 @@ object DeviceApi {
             post && r.path == "/api/adb" -> adb(r.json())
             post && r.path == "/api/control" -> controlAction(r.json())
             post && r.path == "/api/relay" -> relay(r.json())
+            get && r.path == "/api/setup" -> Resp.json(Provision.status())
+            post && r.path == "/api/setup" -> Resp.json(JSONObject().put("result", Provision.runSelf()).put("status", Provision.status()))
             else -> null
         }
     }
@@ -119,6 +121,7 @@ object DeviceApi {
         o.put("control", JSONObject().put("accessibility", Control.serviceOn).put("canSelfEnable", Control.canEnableSelf())
             .put("relay", Relay.configured()).put("relayError", Relay.lastError))
         o.put("screen", JSONObject().put("state", ScreenStream.state.name.lowercase()).put("viewers", ScreenStream.viewerCount()).put("error", ScreenStream.lastError))
+        o.put("setup", JSONObject().put("done", Provision.done()).put("screenWithoutDialog", Provision.mediaAuto()))
         o.put("display", JSONObject().put("w", dm.widthPixels).put("h", dm.heightPixels))
         return o
     }

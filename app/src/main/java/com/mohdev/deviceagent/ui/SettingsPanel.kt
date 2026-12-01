@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
 package com.mohdev.deviceagent.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +51,7 @@ import com.mohdev.deviceagent.core.FText
 import com.mohdev.deviceagent.core.Field
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.DeviceShell
+import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.Schema
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Tri
@@ -57,17 +60,28 @@ import kotlinx.coroutines.launch
 
 private sealed class Item {
     class Header(val text: String) : Item()
-    class FieldItem(val f: Field, val first: Boolean) : Item()
+    class FieldItem(val f: Field) : Item()
     class Info(val text: String) : Item()
     class Action(val label: Tri, val run: () -> Unit) : Item()
+    class Open(val icon: String, val title: String, val hint: String, val index: Int) : Item()
 }
 
-private val PanelBg = Color(0xEE0B1220)
+private val PanelBg = Color(0xF20B1220)
 private val Fg = Color(0xFFF1F5F2)
 private val Mut = Color(0xFF94A3B8)
 private val Acc = Color(0xFF22D3EE)
 
-/** Right-hand settings panel; changes apply live to the screen on the left. D-pad: up/down = move, left/right = change, OK = toggle. */
+private val tools = Tri("الأدوات والصيانة", "Tools & maintenance", "Werkzeuge & Wartung")
+private val toolsHint = Tri("التحديث، الإعداد التلقائي، السجل، ADB", "Updates, automatic setup, log, ADB", "Updates, Auto-Einrichtung, Protokoll, ADB")
+private val back = Tri("رجوع", "Back", "Zurück")
+private val setupRun = Tri("إعداد تلقائي لمرة واحدة (بث وتحكم دون لمس)", "One-time automatic setup (hands-free screen and control)", "Einmalige Auto-Einrichtung (Bild und Steuerung ohne Tippen)")
+private val setupOk = Tri("الإعداد التلقائي مكتمل ✓", "Automatic setup complete ✓", "Auto-Einrichtung abgeschlossen ✓")
+private val setupMissing = Tri("الإعداد التلقائي غير مكتمل: سيطلب الجهاز \"البدء الآن\" عند البث", "Automatic setup missing: the device asks \"Start now\" for the live view", "Auto-Einrichtung fehlt: das Gerät fragt beim Live-Bild \"Jetzt starten\"")
+
+/**
+ * Settings menu: first the main sections (big tiles), then the chosen section with its sub-headers.
+ * Works with the remote (up/down = move, left/right = change, OK = toggle/open, Back = up one level) and by touch.
+ */
 @Composable
 fun SettingsPanel(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -75,51 +89,88 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
     var status by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    var section by remember { mutableStateOf(-1) }   // -1 = overview, 0..n-1 = Schema.sections, n = tools
+    BackHandler(section >= 0) { section = -1; status = "" }
+    LaunchedEffect(section) { runCatching { first.requestFocus() } }
 
+    val n = Schema.sections.size
     val rows = buildList<Item> {
-        var g: Tri? = null
-        var firstDone = false
-        for (f in Schema.fields) {
-            if (f.group != g) { g = f.group; add(Item.Header(f.group.get(lang))) }
-            val isFirst = !firstDone && f !is FText
-            add(Item.FieldItem(f, isFirst)); if (isFirst) firstDone = true
-            if (f.key == "lanServer" && LanServer.url.isNotEmpty()) add(Item.Info("${Names.lanOpen.get(lang)}\n${LanServer.url}"))
+        when {
+            section < 0 -> {
+                Schema.sections.forEachIndexed { i, sec ->
+                    add(Item.Open(sec.icon, sec.title.get(lang), sec.groups.joinToString(" · ") { it.get(lang) }, i))
+                }
+                add(Item.Open("🧰", tools.get(lang), toolsHint.get(lang), n))
+                add(Item.Action(Names.close) { AppState.settingsOpen = false })
+            }
+            section < n -> {
+                val sec = Schema.sections[section]
+                add(Item.Action(back) { section = -1; status = "" })
+                for (g in sec.groups) {
+                    val fs = Schema.fields.filter { it.group == g }
+                    if (fs.isEmpty()) continue
+                    add(Item.Header(g.get(lang)))
+                    for (f in fs) {
+                        add(Item.FieldItem(f))
+                        if (f.key == "lanServer" && LanServer.url.isNotEmpty()) add(Item.Info("${Names.lanOpen.get(lang)}\n${LanServer.url}"))
+                    }
+                }
+            }
+            else -> {
+                add(Item.Action(back) { section = -1; status = "" })
+                add(Item.Header(Names.update.get(lang)))
+                add(Item.Action(Names.checkUpdate) {
+                    scope.launch {
+                        val u = Updater.check(ctx, ignoreSnooze = true)
+                        if (u != null) AppState.update = u else status = Names.upToDate.get(lang)
+                    }
+                })
+                add(Item.Header(Names.remoteControl.get(lang)))
+                add(Item.Info((if (Provision.done()) setupOk else setupMissing).get(lang)))
+                add(Item.Action(setupRun) {
+                    status = Names.wait.get(lang)
+                    scope.launch {
+                        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Provision.runSelf() } }
+                        status = r.fold({ if (it == "ok") setupOk.get(lang) else it }, { it.message ?: "x" })
+                    }
+                })
+                add(Item.Action(Names.testAdb) {
+                    status = Names.wait.get(lang)
+                    scope.launch {
+                        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } }
+                        status = if (r.isSuccess) Names.adbOk.get(lang) else "${Names.adbFail.get(lang)}\n${r.exceptionOrNull()?.message ?: ""}"
+                    }
+                })
+                add(Item.Action(Names.newToken) { LanServer.rotate(); status = Names.done.get(lang) })
+                add(Item.Action(Names.resetAdbKey) { DeviceShell.resetKey(); status = Names.done.get(lang) })
+                add(Item.Header(Names.viewLog.get(lang)))
+                add(Item.Action(Names.viewLog) { AppState.showLog = true })
+                add(Item.Action(Names.clearLog) { AppLog.clear(); status = Names.done.get(lang) })
+                add(Item.Action(Names.reset) { Settings.resetAll(); status = Names.done.get(lang) })
+                add(Item.Info(Names.privacy.get(lang)))
+            }
         }
-        add(Item.Header(Names.settings.get(lang)))
-        add(Item.Action(Names.checkUpdate) {
-            scope.launch {
-                val u = Updater.check(ctx, ignoreSnooze = true)
-                if (u != null) AppState.update = u else status = Names.upToDate.get(lang)
-            }
-        })
-        add(Item.Action(Names.testAdb) {
-            status = Names.wait.get(lang)
-            scope.launch {
-                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { DeviceShell.shell("echo ok") } }
-                status = if (r.isSuccess) Names.adbOk.get(lang) else "${Names.adbFail.get(lang)}\n${r.exceptionOrNull()?.message ?: ""}"
-            }
-        })
-        add(Item.Action(Names.newToken) { LanServer.rotate(); status = Names.done.get(lang) })
-        add(Item.Action(Names.resetAdbKey) { DeviceShell.resetKey(); status = Names.done.get(lang) })
-        add(Item.Action(Names.viewLog) { AppState.showLog = true })
-        add(Item.Action(Names.clearLog) { AppLog.clear(); status = Names.done.get(lang) })
-        add(Item.Action(Names.reset) { Settings.resetAll(); status = Names.done.get(lang) })
-        add(Item.Action(Names.close) { AppState.settingsOpen = false })
-        add(Item.Info(Names.privacy.get(lang)))
     }
+    val title = when {
+        section < 0 -> Names.settings.get(lang)
+        section < n -> Schema.sections[section].title.get(lang)
+        else -> tools.get(lang)
+    }
+    val firstIndex = rows.indexOfFirst { it is Item.Open || it is Item.Action || (it is Item.FieldItem && it.f !is FText) }
 
     Column(modifier.fillMaxHeight().background(PanelBg).padding(16.dp)) {
-        Text(Names.settings.get(lang), color = Fg, fontSize = 22.sp)
+        Text(title, color = Fg, fontSize = 22.sp)
         if (status.isNotEmpty()) Text(status, color = Acc, fontSize = 14.sp)
         Spacer(Modifier.size(8.dp))
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(rows) { item ->
+            itemsIndexed(rows) { i, item ->
+                val m = if (i == firstIndex) Modifier.focusRequester(first) else Modifier
                 when (item) {
                     is Item.Header -> Text(item.text, color = Acc, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
                     is Item.Info -> Text(item.text, color = Mut, fontSize = 13.sp)
-                    is Item.Action -> ActionRow(item.label.get(lang), item.run)
-                    is Item.FieldItem -> FieldRow(item.f, lang, if (item.first) Modifier.focusRequester(first) else Modifier)
+                    is Item.Action -> ActionRow(item.label.get(lang), m, item.run)
+                    is Item.Open -> OpenRow(item, m) { section = item.index; status = "" }
+                    is Item.FieldItem -> FieldRow(item.f, lang, m)
                 }
             }
         }
@@ -127,14 +178,27 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RowShell(modifier: Modifier, onKey: (Key) -> Boolean, content: @Composable RowScope.() -> Unit) {
+private fun OpenRow(item: Item.Open, modifier: Modifier, open: () -> Unit) {
+    RowShell(modifier, { k -> if (isActivate(k) || k == Key.DirectionRight || k == Key.DirectionLeft) { open(); true } else false }, open) {
+        Text(item.icon, fontSize = 22.sp)
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(item.title, color = Fg, fontSize = 17.sp)
+            Text(item.hint, color = Mut, fontSize = 12.sp)
+        }
+        Text("›", color = Acc, fontSize = 22.sp)
+    }
+}
+
+@Composable
+private fun RowShell(modifier: Modifier, onKey: (Key) -> Boolean, onTap: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.hasFocus }
             .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown) onKey(e.key) else false }
-            .focusable()
+            .then(if (onTap != null) Modifier.clickable { onTap() } else Modifier.focusable())
             .background(if (focused) Color(0x33FFFFFF) else Color(0x14FFFFFF), RoundedCornerShape(10.dp))
             .border(if (focused) 2.dp else 0.dp, if (focused) Acc else Color.Transparent, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -146,8 +210,8 @@ private fun RowShell(modifier: Modifier, onKey: (Key) -> Boolean, content: @Comp
 private fun isActivate(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
 
 @Composable
-private fun ActionRow(label: String, run: () -> Unit) {
-    RowShell(Modifier, { k -> if (isActivate(k)) { run(); true } else false }) {
+private fun ActionRow(label: String, modifier: Modifier, run: () -> Unit) {
+    RowShell(modifier, { k -> if (isActivate(k)) { run(); true } else false }, run) {
         Text(label, color = Acc, fontSize = 16.sp)
     }
 }
@@ -195,18 +259,28 @@ private fun FieldRow(f: Field, lang: String, modifier: Modifier) {
             isActivate(k) -> adjust(1)
             else -> false
         }
-    }) {
+    }, { adjust(1) }) {
         Text(label, color = Fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
         when (f) {
             is FColor -> {
                 Box(Modifier.size(22.dp).background(Settings.color(f.key), RoundedCornerShape(6.dp)).border(1.dp, Mut, RoundedCornerShape(6.dp)))
                 Spacer(Modifier.size(8.dp))
-                Text(value, color = Mut, fontSize = 13.sp)
+                Stepper(value) { adjust(it) }
             }
             is FBool -> Text(if (value == "true") "● ON" else "○ OFF", color = if (value == "true") Acc else Mut, fontSize = 15.sp)
-            is FChoice -> Text("‹ ${f.options.first { it.first == value }.second.get(lang)} ›", color = Acc, fontSize = 15.sp)
-            is FInt -> Text("‹ $value${f.unit} ›", color = Acc, fontSize = 15.sp)
+            is FChoice -> Stepper(f.options.first { it.first == value }.second.get(lang)) { adjust(it) }
+            is FInt -> Stepper("$value${f.unit}") { adjust(it) }
             is FText -> {}
         }
+    }
+}
+
+/** "‹ value ›": the arrows are tap targets for touch screens (the remote uses left/right). */
+@Composable
+private fun Stepper(value: String, step: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = Acc, fontSize = 20.sp, modifier = Modifier.clickable { step(-1) }.padding(horizontal = 8.dp))
+        Text(value, color = Acc, fontSize = 15.sp)
+        Text("›", color = Acc, fontSize = 20.sp, modifier = Modifier.clickable { step(1) }.padding(horizontal = 8.dp))
     }
 }

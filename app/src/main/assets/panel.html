@@ -13,6 +13,7 @@ h1{font-size:19px;margin:6px 0;flex:1 1 auto}
 .badge{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mut)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
 nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px;padding-bottom:4px}
 nav button{background:var(--card);color:var(--fg);white-space:nowrap}nav button.on{background:var(--acc);color:var(--onacc)}
+h1.sec{font-size:19px;color:var(--fg,#f1f5f9);margin:28px 0 4px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.25)}
 h2{font-size:14px;color:var(--acc);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.05em}
 .row{background:var(--card);border-radius:12px;padding:10px 14px;margin:6px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .row label,.row .k{flex:1 1 180px;word-break:break-all}.row .v{color:var(--mut);text-align:end;font-variant-numeric:tabular-nums;word-break:break-all}
@@ -261,8 +262,9 @@ $('shIn').onkeydown=e=>{if(e.key==='Enter')$('shRun').click()};
 let vals={},timers={};
 function save(k,v){vals[k]=v;clearTimeout(timers[k]);timers[k]=setTimeout(async()=>{await api('/api/settings',{method:'POST',body:JSON.stringify({[k]:v})});st('✓ '+new Date().toLocaleTimeString());
  if(k==='preset'){vals=await api('/api/settings');render(window._schema)}},150)}
-function render(schema){const f=$('form');f.innerHTML='';let g='';
-for(const x of schema){const gl=tr(x.group);if(gl!==g){g=gl;const h=document.createElement('h2');h.textContent=g;f.appendChild(h)}
+function render(schema){const f=$('form');f.innerHTML='';let g='',sec='';
+for(const x of schema){if(x.section&&x.section!==sec){sec=x.section;const h=document.createElement('h1');h.className='sec';h.textContent=tr(x.sectionTitle);f.appendChild(h)}
+ const gl=tr(x.group);if(gl!==g){g=gl;const h=document.createElement('h2');h.textContent=g;f.appendChild(h)}
  const row=document.createElement('div');row.className='row';const lab=document.createElement('label');lab.textContent=tr(x.label);row.appendChild(lab);
  const val=vals[x.key];let el,out;
  if(x.type==='int'){el=document.createElement('input');el.type='range';el.min=x.min;el.max=x.max;el.step=x.step;el.value=val;

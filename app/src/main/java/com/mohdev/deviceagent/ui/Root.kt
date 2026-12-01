@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,11 +148,15 @@ fun AppContent() {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val narrow = maxWidth < 720.dp   // phones and small windows: the menu covers the whole screen
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxSize()) { MainScreen() }
-            if (AppState.settingsOpen) SettingsPanel(Modifier.width(460.dp))
+            if (AppState.settingsOpen && !narrow) SettingsPanel(Modifier.width(460.dp))
         }
+        if (AppState.settingsOpen && narrow) SettingsPanel(Modifier.fillMaxSize())
+        // Visible menu button: phones, tablets and laptops have no remote with a menu key
+        if (!AppState.settingsOpen) MenuButton(Modifier.align(Alignment.TopEnd).padding(12.dp)) { AppState.settingsOpen = true }
         if (Settings.bool("showRibbon") || BuildConfig.DEBUG) {
             VersionRibbon("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.align(Alignment.BottomEnd))
         }
@@ -247,4 +252,12 @@ fun LogDialog() {
         },
         confirmButton = { TextButton(onClick = { AppState.showLog = false }) { Text(Names.close.get(lang)) } },
     )
+}
+
+@Composable
+private fun MenuButton(modifier: Modifier, onClick: () -> Unit) {
+    val lang = Settings.lang()
+    TextButton(
+        onClick = onClick, modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)),
+    ) { Text("☰  ${Names.settings.get(lang)}", color = Settings.color("textColor"), fontSize = 16.sp) }
 }
