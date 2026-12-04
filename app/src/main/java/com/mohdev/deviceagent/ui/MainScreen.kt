@@ -1,6 +1,17 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
 package com.mohdev.deviceagent.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -101,6 +112,9 @@ fun MainScreen() {
     val remote = LanServer.remoteUrl
     if (remote.isEmpty()) useRemote.value = false
     val shown = if (useRemote.value) remote else local
+    val ctx = LocalContext.current
+    var linkMsg by remember { mutableStateOf("") }
+    LaunchedEffect(linkMsg) { if (linkMsg.isNotEmpty()) { delay(4_000); linkMsg = "" } }
     val controlOn = remember(tick) { Control.serviceOn }   // not Compose state: re-read every 5 s
     val relayOn = remember(tick) { Relay.configured() }
 
@@ -165,8 +179,17 @@ fun MainScreen() {
                 Spacer(Modifier.height(8.dp))
                 Text(if (useRemote.value) Names.fromAnywhere.get(lang) else Names.fromHome.get(lang), color = acc, fontSize = 14.sp)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(shown, color = fg, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = qrSize + 80.dp).padding(top = 4.dp))
+                    // tap the address = open the control page in this device's browser
+                    Text(shown, color = fg, fontSize = 13.sp, textAlign = TextAlign.Center, textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.widthIn(max = qrSize + 80.dp).padding(top = 4.dp).clickable(enabled = shown.isNotEmpty()) { linkMsg = openLink(ctx, shown, lang) })
                 }
+                if (shown.isNotEmpty()) {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SmallButton(Names.openLink.get(lang), acc) { linkMsg = openLink(ctx, shown, lang) }
+                        SmallButton(Names.copyLink.get(lang), acc) { linkMsg = copyLink(ctx, shown, lang) }
+                    }
+                }
+                if (linkMsg.isNotEmpty()) Text(linkMsg, color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
@@ -204,3 +227,20 @@ private fun AgentButton(text: String, acc: Color, modifier: Modifier = Modifier,
         shape = RoundedCornerShape(12.dp),
     ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
 }
+
+@Composable
+private fun SmallButton(text: String, acc: Color, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) { Text(text, color = acc, fontSize = 13.sp) }
+}
+
+/** Opens the control page in a browser on this device. TVs often have none: then say so. */
+private fun openLink(ctx: Context, url: String, lang: String): String = runCatching {
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); ""
+}.getOrElse { Names.noBrowser.get(lang) }
+
+private fun copyLink(ctx: Context, url: String, lang: String): String = runCatching {
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText("Device Agent", url))
+    Names.copied.get(lang)
+}.getOrElse { it.message ?: "x" }
