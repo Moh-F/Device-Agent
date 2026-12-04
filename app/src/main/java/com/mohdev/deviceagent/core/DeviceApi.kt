@@ -78,6 +78,8 @@ object DeviceApi {
             post && r.path == "/api/adb" -> adb(r.json())
             post && r.path == "/api/control" -> controlAction(r.json())
             post && r.path == "/api/relay" -> relay(r.json())
+            get && r.path == "/api/samsung" -> Resp.json(SamsungTv.info())
+            post && r.path == "/api/samsung" -> samsung(r.json())
             get && r.path == "/api/setup" -> Resp.json(Provision.status())
             post && r.path == "/api/setup" -> Resp.json(JSONObject().put("result", Provision.runSelf()).put("status", Provision.status()))
             else -> null
@@ -356,6 +358,19 @@ object DeviceApi {
             },
         )
     }
+
+    /** Samsung TV bridge: {"action":"key","key":"KEY_UP","hold":false} | text | apps | launch | wake | disconnect. */
+    private fun samsung(b: JSONObject): Resp = runCatching {
+        when (b.optString("action")) {
+            "key" -> { SamsungTv.key(b.optString("key"), b.optBoolean("hold")); Resp.ok() }
+            "text" -> { SamsungTv.text(b.optString("text")); Resp.ok() }
+            "apps" -> Resp.ok(JSONObject().put("apps", SamsungTv.apps()))
+            "launch" -> { SamsungTv.launch(b.optString("appId")); Resp.ok() }
+            "wake" -> { SamsungTv.wake(); Resp.ok() }
+            "disconnect" -> { SamsungTv.disconnect(); Resp.ok() }
+            else -> Resp.err("action: key, text, apps, launch, wake or disconnect")
+        }
+    }.getOrElse { e -> Resp.err(e.message ?: e.toString(), if (e is IllegalArgumentException) 400 else 502) }
 
     private fun adb(b: JSONObject): Resp {
         when (b.optString("action")) {

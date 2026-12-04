@@ -1,1 +1,1 @@
-Version 0.5.0: schnellere Live-Ansicht mit weniger Verzögerung, Tailscale-Gateway für den Fire TV über ein anderes Gerät, Fernbedienung bleibt nicht mehr in Textfeldern hängen.
+Version 0.6.0: deutlich schnellere Steuerung (Tasten werden direkt eingespeist, auch über das Fire-TV-Relais) und Samsung-TV-Steuerung (Tizen), auch der Geräte an seinen HDMI-Eingängen, im neuen Tab.

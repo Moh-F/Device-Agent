@@ -49,4 +49,39 @@ object Ws {
         if (mask != null) for (i in p.indices) p[i] = (p[i].toInt() xor mask[i and 3].toInt()).toByte()
         return Frame(b0 and 0x0f, p)
     }
+
+    // ---------------------------------------------------------------- client side (Samsung TV remote API)
+
+    /** Client frame: payload masked with a random key as RFC 6455 requires from clients. */
+    fun writeMasked(out: OutputStream, opcode: Int, payload: ByteArray, rnd: java.util.Random = java.security.SecureRandom()) {
+        val len = payload.size
+        val h = java.io.ByteArrayOutputStream()
+        h.write(0x80 or opcode)
+        when {
+            len < 126 -> h.write(0x80 or len)
+            len < 65536 -> { h.write(0x80 or 126); h.write(len shr 8); h.write(len and 0xff) }
+            else -> { h.write(0x80 or 127); for (i in 0 until 8) h.write(((len.toLong() shr (56 - 8 * i)) and 0xff).toInt()) }
+        }
+        val mask = ByteArray(4).also { rnd.nextBytes(it) }
+        h.write(mask)
+        val m = ByteArray(len) { (payload[it].toInt() xor mask[it and 3].toInt()).toByte() }
+        out.write(h.toByteArray()); out.write(m); out.flush()
+    }
+
+    /** Sends the client upgrade request and checks for "101". [hostPort] goes into the Host header. */
+    fun clientHandshake(out: OutputStream, input: InputStream, hostPort: String, path: String) {
+        val key = Cmd.base64(ByteArray(16).also { java.security.SecureRandom().nextBytes(it) })
+        out.write(("GET $path HTTP/1.1\r\nHost: $hostPort\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+            "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n").toByteArray(Charsets.ISO_8859_1))
+        out.flush()
+        val head = StringBuilder()
+        while (!head.endsWith("\r\n\r\n")) {
+            val c = input.read(); if (c < 0) throw java.io.IOException("connection closed during handshake")
+            head.append(c.toChar()); if (head.length > 8192) throw java.io.IOException("handshake too long")
+        }
+        val status = head.lineSequence().first()
+        if (!status.contains(" 101")) throw java.io.IOException("WebSocket refused: $status")
+        val accept = head.lineSequence().firstOrNull { it.startsWith("Sec-WebSocket-Accept:", true) }?.substringAfter(':')?.trim()
+        if (accept != null && accept != acceptKey(key)) throw java.io.IOException("bad Sec-WebSocket-Accept")
+    }
 }

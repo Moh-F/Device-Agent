@@ -1,1 +1,1 @@
-Version 0.5.0: faster live view with less delay, Tailscale gateway for the Fire TV through another device, the remote no longer gets stuck in text fields.
+Version 0.6.0: much faster remote control (keys are injected directly, also through the Fire TV relay), and Samsung TV (Tizen) control, including devices on its HDMI inputs, in a new tab.

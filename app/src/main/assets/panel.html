@@ -98,6 +98,30 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
  <div id="shOut"></div>
 </section>
 
+<section data-tab="samsung">
+ <p class="mut" id="tvState"></p>
+ <div class="live">
+  <div class="remote">
+   <div class="grid3"><button class="danger" data-tv="KEY_POWER">⏻</button><button class="sec" id="tvWake" data-t="tvWake"></button><button class="sec" data-tv="KEY_SOURCE" data-t="tvSource"></button></div>
+   <div class="grid4"><button class="sec" data-tv="KEY_HDMI1">HDMI 1</button><button class="sec" data-tv="KEY_HDMI2">HDMI 2</button><button class="sec" data-tv="KEY_HDMI3">HDMI 3</button><button class="sec" data-tv="KEY_TV">TV</button></div>
+   <div class="dpad">
+    <span></span><button data-tv="KEY_UP" aria-label="up">▲</button><span></span>
+    <button data-tv="KEY_LEFT" aria-label="left">◀</button><button class="ok" data-tv="KEY_ENTER">OK</button><button data-tv="KEY_RIGHT" aria-label="right">▶</button>
+    <span></span><button data-tv="KEY_DOWN" aria-label="down">▼</button><span></span>
+   </div>
+   <div class="grid3"><button class="sec" data-tv="KEY_RETURN" data-t="back"></button><button class="sec" data-tv="KEY_HOME" data-t="home"></button><button class="sec" data-tv="KEY_MENU" data-t="menu"></button></div>
+   <div class="grid4"><button data-tv="KEY_REWIND">⏪</button><button data-tv="KEY_PLAY">▶</button><button data-tv="KEY_PAUSE">⏸</button><button data-tv="KEY_FF">⏩</button></div>
+   <div class="grid4"><button data-tv="KEY_VOLDOWN">🔉</button><button data-tv="KEY_VOLUP">🔊</button><button data-tv="KEY_MUTE">🔇</button><button data-tv="KEY_EXIT">✕</button></div>
+   <div class="grid4"><button class="sec" data-tv="KEY_CHDOWN">CH−</button><button class="sec" data-tv="KEY_CHUP">CH+</button><button class="sec" data-tv="KEY_GUIDE">Guide</button><button class="sec" data-tv="KEY_INFO">Info</button></div>
+   <div class="row"><input type="text" id="tvTxt" data-tp="typeText"><button id="tvSend" data-t="send"></button></div>
+  </div>
+  <div>
+   <div class="bar"><button class="sec" id="tvApps" data-t="tvLoadApps"></button></div>
+   <div id="tvAppList"></div>
+   <p class="mut" data-t="tvHint"></p>
+  </div>
+ </div>
+</section>
 <section data-tab="agent">
  <div class="bar"><button class="sec" id="ctlEnable" data-t="enableControl"></button><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
  <div id="form"></div>
@@ -135,7 +159,12 @@ const I={
  snapshot:['حفظ لقطة','Save picture','Bild speichern'],noControl:['التحكم غير مفعّل على الجهاز. فعّله من تبويب «الوكيل» أو من شاشة الجهاز.','Control is off on the device. Enable it in the Agent tab or on the device screen.','Steuerung am Gerät aus. Im Agent-Tab oder am Gerät aktivieren.'],
  enableControl:['تفعيل التحكم','Enable control','Steuerung aktivieren'],liveHint:['انقر على الصورة = نقرة على الجهاز، اسحب = سحب. لوحة المفاتيح: الأسهم، Enter = OK، Esc = رجوع، H = الرئيسية، مسافة = تشغيل/إيقاف.','Click = tap, drag = swipe. Keyboard: arrows, Enter = OK, Esc = back, H = home, Space = play/pause.','Klick = Tippen, Ziehen = Wischen. Tastatur: Pfeile, Enter = OK, Esc = Zurück, H = Home, Leertaste = Play/Pause.'],
  noMse:['هذا المتصفح لا يدعم تشغيل البث (MediaSource). استخدم Chrome أو Edge أو Firefox أو Safari حديث.','This browser cannot play the stream (no MediaSource). Use a recent Chrome, Edge, Firefox or Safari.','Dieser Browser kann den Stream nicht abspielen (kein MediaSource).'],
- control:['التحكم','Control','Steuerung'],screenSt:['البث','Screen','Bild'],drm:['ملاحظة: التطبيقات المحمية (نتفليكس وغيرها) تظهر سوداء في البث، وهذا قيد من النظام.','Note: protected apps (Netflix etc.) show black in the stream; that is a system limit.','Hinweis: geschützte Apps (Netflix usw.) erscheinen schwarz.']
+ control:['التحكم','Control','Steuerung'],
+ samsung:['شاشة سامسونغ','Samsung TV','Samsung-TV'],tvWake:['تشغيل عبر الشبكة','Wake','Einschalten (LAN)'],tvSource:['المصدر','Source','Quelle'],tvLoadApps:['عرض تطبيقات الشاشة','Show TV apps','TV-Apps anzeigen'],
+ tvNotSet:['لم يُحدَّد عنوان شاشة سامسونغ بعد. أدخل عنوان IP الشاشة في تبويب «الوكيل» ← «شاشة سامسونغ للتحكم».','No Samsung TV set yet. Enter the TV IP address in the Agent tab → "Samsung TV to control".','Noch kein Samsung-TV. IP-Adresse im Agent-Tab → „Samsung-TV zum Steuern“ eintragen.'],
+ tvOff:['الشاشة لا ترد (مطفأة أو خارج الشبكة).','The TV does not answer (off or not on the network).','Der TV antwortet nicht (aus oder nicht im Netz).'],
+ tvAllow:['أول مرة: اضغط «سماح» على شاشة سامسونغ عندما تسأل عن Device Agent.','First time: press "Allow" on the Samsung TV when it asks about Device Agent.','Beim ersten Mal: am Samsung-TV „Zulassen“ für Device Agent drücken.'],
+ tvHint:['الأزرار تُرسل كأنها من ريموت سامسونغ. مع تفعيل Anynet+ (HDMI-CEC) في إعدادات الشاشة، تصل الأسهم و OK والرجوع والتشغيل أيضاً إلى الجهاز الظاهر على مدخل HDMI. لوحة المفاتيح: الأسهم، Enter، Esc. لا يمكن عرض صورة شاشة سامسونغ (لا تسمح سامسونغ بذلك).','Buttons act like the Samsung remote. With Anynet+ (HDMI-CEC) on, arrows, OK, back and play also reach the device on the active HDMI input. Keyboard: arrows, Enter, Esc. No picture of the Samsung screen (Samsung does not allow it).','Tasten wirken wie die Samsung-Fernbedienung. Mit Anynet+ (HDMI-CEC) erreichen Pfeile, OK, Zurück und Play auch das Gerät am aktiven HDMI-Eingang. Tastatur: Pfeile, Enter, Esc. Kein Bild vom Samsung-Bildschirm (von Samsung nicht erlaubt).'],screenSt:['البث','Screen','Bild'],drm:['ملاحظة: التطبيقات المحمية (نتفليكس وغيرها) تظهر سوداء في البث، وهذا قيد من النظام.','Note: protected apps (Netflix etc.) show black in the stream; that is a system limit.','Hinweis: geschützte Apps (Netflix usw.) erscheinen schwarz.']
 };
 const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -148,11 +177,11 @@ async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?'
 const fmtB=n=>n>1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
 
 // tabs
-const tabs=['live','apps','device','asettings','shell','agent'];let cur='';
+const tabs=['live','apps','device','asettings','shell','samsung','agent'];let cur='';
 function show(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  if(k==='live')liveStart();else liveStop();
- if(k==='device')loadInfo();if(k==='apps'&&!apps.length)loadApps();if(k==='asettings'&&!sdata)loadS();if(k==='agent'&&!window._schema)loadAgent()}
+ if(k==='device')loadInfo();if(k==='apps'&&!apps.length)loadApps();if(k==='asettings'&&!sdata)loadS();if(k==='agent'&&!window._schema)loadAgent();if(k==='samsung')tvInfo()}
 tabs.forEach(k=>{const b=document.createElement('button');b.textContent=t(k);b.dataset.k=k;b.onclick=()=>show(k);$('tabs').appendChild(b)});
 
 // header + device
@@ -241,6 +270,20 @@ for(const el of[vid,cv])el.addEventListener('pointerup',e=>{if(!down||!down.p)re
  if(dx<0.01&&dy<0.01)input(dt>600?{swipeN:[p[0],p[1],p[0],p[1],dt]}:{tapN:p});else input({swipeN:[down.p[0],down.p[1],p[0],p[1],Math.min(Math.max(dt,80),1500)]});down=null});
 const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK',h:'HOME',H:'HOME',' ':'MEDIA_PLAY_PAUSE','+':'VOLUME_UP','-':'VOLUME_DOWN',m:'VOLUME_MUTE'};
 document.addEventListener('keydown',e=>{if(cur!=='live')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=kmap[e.key];if(k){e.preventDefault();key(k)}});
+
+// Samsung TV (bridge through this agent)
+async function tvInfo(){try{const d=await api('/api/samsung');
+ $('tvState').textContent=!d.configured?t('tvNotSet'):(d.online?((d.name||'Samsung')+' · '+(d.model||'')+' · '+d.ip+(d.connected?' · ✓':' · '+t('tvAllow'))):t('tvOff'))+(d.error?' — '+d.error:'')}catch(e){st(e.message,true)}}
+const tv=(o)=>act(()=>post('/api/samsung',o)).then(r=>{if(r)st('');return r});
+document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>tv({action:'key',key:b.dataset.tv}));
+$('tvWake').onclick=()=>tv({action:'wake'});$('tvTxt').placeholder=t('typeText');
+$('tvSend').onclick=()=>{const v=$('tvTxt').value;if(v){tv({action:'text',text:v});$('tvTxt').value=''}};
+$('tvApps').onclick=async()=>{const r=await tv({action:'apps'});if(!r)return;const box=$('tvAppList');box.innerHTML='';
+ r.apps.sort((a,b)=>a.name.localeCompare(b.name)).forEach(a=>{const d=document.createElement('div');d.className='app';d.innerHTML='<div class="n"><b></b><small></small></div><div class="acts"><button></button></div>';
+  d.querySelector('b').textContent=a.name;d.querySelector('small').textContent=a.appId;const b=d.querySelector('button');b.textContent=t('launch');b.onclick=()=>tv({action:'launch',appId:a.appId});box.appendChild(d)})};
+const tvmap={ArrowUp:'KEY_UP',ArrowDown:'KEY_DOWN',ArrowLeft:'KEY_LEFT',ArrowRight:'KEY_RIGHT',Enter:'KEY_ENTER',Escape:'KEY_RETURN',Backspace:'KEY_RETURN',h:'KEY_HOME','+':'KEY_VOLUP','-':'KEY_VOLDOWN',m:'KEY_MUTE'};
+document.addEventListener('keydown',e=>{if(cur!=='samsung')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=tvmap[e.key];if(k){e.preventDefault();tv({action:'key',key:k})}});
+
 
 // apps
 let apps=[];

@@ -112,7 +112,9 @@ class MiniAdb private constructor(private val sock: Socket, private val log: (St
         }
     }
 
-    private fun send(cmd: Int, a0: Int, a1: Int, data: ByteArray = ByteArray(0)) {
+    private val wlock = Any()
+
+    private fun send(cmd: Int, a0: Int, a1: Int, data: ByteArray = ByteArray(0)) = synchronized(wlock) {
         var sum = 0
         for (b in data) sum += b.toInt() and 0xff
         val h = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
@@ -134,8 +136,77 @@ class MiniAdb private constructor(private val sock: Socket, private val log: (St
      * Opens [service] (e.g. "shell:ls" or "exec:screencap -p"), optionally writes [stdinLen] bytes of [stdin]
      * with v1 flow control (wait for OKAY after each WRTE), and collects the output until the device closes.
      */
+    /** Set once [stream] took over this connection (a reader thread then owns the socket). */
+    @Volatile private var streaming: Stream? = null
+
+    /**
+     * A long-lived two-way stream, e.g. "exec:app_process ..." that reads commands line by line. The connection is
+     * dedicated to it afterwards ([open] then throws). Output lines go to [onLine] on a reader thread.
+     */
+    inner class Stream internal constructor(private val local: Int, private val remote: Int, private val onLine: (String) -> Unit) : Closeable {
+        private val acks = java.util.concurrent.Semaphore(0)
+        private val pending = StringBuilder()
+        @Volatile var alive = true
+            private set
+
+        internal fun readLoop() {
+            try {
+                while (alive) {
+                    val m = recv()
+                    if (m.a1 != local) continue
+                    when (m.cmd) {
+                        A_OKAY -> acks.release()
+                        A_WRTE -> {
+                            send(A_OKAY, local, remote)
+                            pending.append(String(m.data, Charsets.UTF_8))
+                            while (true) {
+                                val i = pending.indexOf("\n"); if (i < 0) break
+                                val l = pending.substring(0, i).trimEnd('\r'); pending.delete(0, i + 1)
+                                runCatching { onLine(l) }
+                            }
+                        }
+                        A_CLSE -> break
+                    }
+                }
+            } catch (_: Exception) {
+            } finally { alive = false; acks.release(); this@MiniAdb.close() }
+        }
+
+        /** Writes one line and waits for adbd's flow-control OKAY (a few ms on the LAN). */
+        @Synchronized
+        fun write(line: String) {
+            if (!alive) throw java.io.IOException("stream closed")
+            send(A_WRTE, local, remote, (line + "\n").toByteArray(Charsets.UTF_8))
+            if (!acks.tryAcquire(5, java.util.concurrent.TimeUnit.SECONDS) || !alive) { close(); throw java.io.IOException("no answer from the device") }
+        }
+
+        override fun close() { alive = false; this@MiniAdb.close() }
+    }
+
+    @Synchronized
+    fun stream(service: String, onLine: (String) -> Unit): Stream {
+        check(streaming == null) { "stream already open" }
+        val local = nextLocal++
+        send(A_OPEN, local, 0, (service + "\u0000").toByteArray(Charsets.UTF_8))
+        while (true) {
+            val m = recv()
+            if (m.a1 != local) continue
+            when (m.cmd) {
+                A_OKAY -> {
+                    val st = Stream(local, m.a0, onLine)
+                    streaming = st
+                    sock.soTimeout = 0
+                    Thread({ st.readLoop() }, "adb-stream").apply { isDaemon = true }.start()
+                    return st
+                }
+                A_CLSE -> throw Exception("service refused: ${service.substringBefore(':')}")
+            }
+        }
+    }
+
     @Synchronized
     fun open(service: String, stdin: InputStream? = null, stdinLen: Long = 0, maxOut: Int = 64 shl 20, progress: ((Long) -> Unit)? = null): ByteArray {
+        check(streaming == null) { "connection is busy with a stream" }
         val local = nextLocal++
         send(A_OPEN, local, 0, (service + "\u0000").toByteArray(Charsets.UTF_8))
         val res = ByteArrayOutputStream()

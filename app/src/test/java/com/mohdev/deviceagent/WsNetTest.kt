@@ -51,4 +51,23 @@ class WsNetTest {
         assertTrue(Cmd.isTailscale(InetAddress.getByName("100.64.0.1").address))
         assertFalse(Cmd.isTailscale(InetAddress.getByName("192.168.0.1").address))
     }
+
+    @Test fun maskedClientFrameRoundTrip() {
+        for (n in listOf(0, 5, 125, 126, 70_000)) {
+            val payload = ByteArray(n) { (it * 7).toByte() }
+            val bo = ByteArrayOutputStream()
+            Ws.writeMasked(bo, Ws.TEXT, payload)
+            val f = Ws.read(ByteArrayInputStream(bo.toByteArray()), 1 shl 20)!!
+            assertEquals(Ws.TEXT, f.opcode)
+            assertArrayEquals(payload, f.payload)
+        }
+    }
+
+    @Test fun clientHandshakeChecksStatus() {
+        val ok = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n"
+        Ws.clientHandshake(ByteArrayOutputStream(), ByteArrayInputStream(ok.toByteArray()), "tv:8001", "/api")
+        val bad = "HTTP/1.1 403 Forbidden\r\n\r\n"
+        assertTrue(runCatching { Ws.clientHandshake(ByteArrayOutputStream(), ByteArrayInputStream(bad.toByteArray()), "tv:8001", "/api") }.isFailure)
+    }
 }
+

@@ -91,4 +91,30 @@ class CmdTest {
         assertNull(Cmd.relayLink("192.168.1.2"))
         assertNull(Cmd.relayLink(""))
     }
+
+    @Test fun injectorLines() {
+        val codes = mapOf("KEYCODE_DPAD_UP" to 19, "KEYCODE_HOME" to 3)
+        val kc: (String) -> Int? = { codes[it] }
+        assertEquals("k 19 0", Cmd.injectLine("input keyevent KEYCODE_DPAD_UP", kc))
+        assertEquals("k 3 1", Cmd.injectLine("input keyevent --longpress KEYCODE_HOME", kc))
+        assertEquals("k 66 0", Cmd.injectLine("input keyevent 66", kc))
+        assertNull(Cmd.injectLine("input keyevent KEYCODE_NOPE", kc))
+        assertEquals("t 10 20", Cmd.injectLine("input tap 10 20", kc))
+        assertEquals("s 1 2 3 4 300", Cmd.injectLine("input swipe 1 2 3 4 300", kc))
+        val text = Cmd.inputText("it's 100% ok")!!
+        val line = Cmd.injectLine(text, kc)!!
+        assertEquals("it's 100% ok", String(java.util.Base64.getDecoder().decode(line.removePrefix("x "))))
+        assertNull(Cmd.injectLine("input keyevent 19; reboot", kc))
+        assertNull(Cmd.injectLine("pm uninstall x", kc))
+    }
+
+    @Test fun samsungValues() {
+        assertTrue(Cmd.validSamsungKey("KEY_HDMI1"))
+        assertFalse(Cmd.validSamsungKey("KEY_UP\"}"))
+        assertFalse(Cmd.validSamsungKey("POWER"))
+        assertTrue(Cmd.validSamsungApp("111299001912"))
+        assertTrue(Cmd.validSamsungApp("org.tizen.browser"))
+        assertFalse(Cmd.validSamsungApp("../x/y"))
+    }
 }
+
