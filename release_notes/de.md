@@ -1,1 +1,1 @@
-Version 0.4.0: Einstellungs-Schaltfläche zum Antippen, Einstellungen in Bereichen, einmalige Auto-Einrichtung: Live-Bild und Steuerung ohne "Jetzt starten".
+Version 0.5.0: schnellere Live-Ansicht mit weniger Verzögerung, Tailscale-Gateway für den Fire TV über ein anderes Gerät, Fernbedienung bleibt nicht mehr in Textfeldern hängen.
