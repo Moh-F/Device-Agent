@@ -38,6 +38,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -49,6 +55,7 @@ import com.mohdev.deviceagent.core.FColor
 import com.mohdev.deviceagent.core.FInt
 import com.mohdev.deviceagent.core.FText
 import com.mohdev.deviceagent.core.Field
+import com.mohdev.deviceagent.core.Gateway
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.Provision
@@ -73,6 +80,7 @@ private val Acc = Color(0xFF22D3EE)
 
 private val tools = Tri("الأدوات والصيانة", "Tools & maintenance", "Werkzeuge & Wartung")
 private val toolsHint = Tri("التحديث، الإعداد التلقائي، السجل، ADB", "Updates, automatic setup, log, ADB", "Updates, Auto-Einrichtung, Protokoll, ADB")
+private val gatewayOpen = Tri("افتح الجهاز الآخر من أي مكان (Tailscale):", "Open the other device from anywhere (Tailscale):", "Anderes Gerät von überall öffnen (Tailscale):")
 private val back = Tri("رجوع", "Back", "Zurück")
 private val setupRun = Tri("إعداد تلقائي لمرة واحدة (بث وتحكم دون لمس)", "One-time automatic setup (hands-free screen and control)", "Einmalige Auto-Einrichtung (Bild und Steuerung ohne Tippen)")
 private val setupOk = Tri("الإعداد التلقائي مكتمل ✓", "Automatic setup complete ✓", "Auto-Einrichtung abgeschlossen ✓")
@@ -113,6 +121,7 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                     for (f in fs) {
                         add(Item.FieldItem(f))
                         if (f.key == "lanServer" && LanServer.url.isNotEmpty()) add(Item.Info("${Names.lanOpen.get(lang)}\n${LanServer.url}"))
+                        if (f.key == "gateway") Gateway.outsideUrl(LanServer.tailscaleIp()).takeIf { it.isNotEmpty() }?.let { add(Item.Info("${gatewayOpen.get(lang)}\n$it")) }
                     }
                 }
             }
@@ -220,6 +229,7 @@ private fun ActionRow(label: String, modifier: Modifier, run: () -> Unit) {
 private fun FieldRow(f: Field, lang: String, modifier: Modifier) {
     val label = f.label.get(lang)
     if (f is FText) {
+        val focus = LocalFocusManager.current
         var focused by remember { mutableStateOf(false) }
         Column(modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }) {
             Text(label, color = if (focused) Acc else Mut, fontSize = 13.sp)
@@ -227,7 +237,17 @@ private fun FieldRow(f: Field, lang: String, modifier: Modifier) {
                 value = Settings.str(f.key),
                 onValueChange = { Settings.set(f.key, it) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                // the remote must be able to leave the text field: up/down move focus instead of the cursor
+                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.DirectionDown -> focus.moveFocus(FocusDirection.Down)
+                        Key.DirectionUp -> focus.moveFocus(FocusDirection.Up)
+                        else -> false
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.moveFocus(FocusDirection.Down) }),
             )
         }
         return

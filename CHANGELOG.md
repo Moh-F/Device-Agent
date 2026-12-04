@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- Live view with much less delay: the browser decodes every frame at once with WebCodecs where the page allows it (HTTPS), otherwise MediaSource now keeps at most ~0.15 s behind (was up to 1 s). The agent encodes in real-time mode (no B-frames, low-latency hints, key frame every second) and drops to the next key frame instead of queueing more than ~0.2 s per viewer.
+- Tailscale gateway: a device with Tailscale (e.g. Google TV) forwards port 8766 to another agent in the home (setting "Tailscale gateway"), for devices that cannot run Tailscale (Fire TV Stick on Fire OS 6). Only Tailscale peers may connect; the other agent still checks its own token. The settings show the outside link.
+- Settings: the remote no longer gets stuck in a text field (relay, gateway); up/down move on.
+
 ## 0.4.0
 - Settings button on the main screen, so phones, tablets and laptops (no remote, no menu key) open the settings by touch. On narrow screens the menu covers the whole screen.
 - Settings menu in main sections (Control & access, Appearance, System, Tools) with sub-headers; every row and the ‹ › arrows work by touch, Back goes up one level. The browser page shows the same sections.

@@ -10,6 +10,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -45,7 +46,8 @@ object ScreenStream {
         fun offer(frame: ByteArray, key: Boolean) {
             if (closed) return
             if (needKey && !key) return
-            if (queue.size > 20) { queue.clear(); needKey = true; if (!key) return }
+            // live, not smooth: never let more than ~0.2 s queue up for one viewer; drop to the next key frame instead
+            if (queue.size > 6) { queue.clear(); needKey = true; if (!key) { requestKeyFrame(); return } }
             needKey = false
             queue.offer(frame)
         }
@@ -139,9 +141,13 @@ object ScreenStream {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate())
             setInteger(MediaFormat.KEY_FRAME_RATE, 30)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 200_000)   // static screens still send frames
             if (hints) {
+                // low latency: real-time priority, no B-frames, no encoder look-ahead
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
+                if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LATENCY, 1)
                 setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
                 setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31)
             }

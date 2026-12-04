@@ -14,6 +14,7 @@ import android.os.IBinder
 import androidx.core.content.ContextCompat
 import com.mohdev.deviceagent.core.AppLog
 import com.mohdev.deviceagent.core.Control
+import com.mohdev.deviceagent.core.Gateway
 import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.ScreenStream
@@ -26,6 +27,7 @@ class AgentService : Service() {
     override fun onCreate() {
         super.onCreate()
         LanServer.start(this)
+        Gateway.sync()
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
@@ -54,6 +56,7 @@ class AgentService : Service() {
     override fun onDestroy() {
         ScreenStream.release()
         ScreenStream.promote = {}
+        Gateway.stop()
         LanServer.stop()
         super.onDestroy()
     }

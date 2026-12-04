@@ -100,7 +100,7 @@ object LanServer {
     fun lanIp(): String? = localIp()
 
     private fun localIp(): String? = v4().firstOrNull { it.isSiteLocalAddress }?.hostAddress
-    private fun tailscaleIp(): String? = v4().firstOrNull { Cmd.isTailscale(it.address) }?.hostAddress
+    fun tailscaleIp(): String? = v4().firstOrNull { Cmd.isTailscale(it.address) }?.hostAddress
 
     /** Re-reads the addresses (Wi-Fi change, Tailscale connected later). */
     fun refreshUrls() {
