@@ -17,6 +17,8 @@ object Cmd {
     fun validPkg(s: String?): Boolean = s != null && s.length <= 255 && pkgRe.matches(s)
     fun validNs(s: String?): Boolean = s != null && s in namespaces
     fun validSettingKey(s: String?): Boolean = s != null && keyRe.matches(s)
+    fun validSamsungKey(s: String?): Boolean = s != null && Regex("^KEY_[A-Z0-9_]{1,30}$").matches(s)
+    fun validSamsungApp(s: String?): Boolean = s != null && Regex("^[A-Za-z0-9._-]{1,64}$").matches(s)
 
     /** Accepts a number (0..999) or KEYCODE_NAME. Returns the argument for "input keyevent" or null. */
     fun keyArg(s: String?): String? {
@@ -41,6 +43,31 @@ object Cmd {
     /** A relay only forwards the input commands the agent itself builds (keyevent, tap, swipe, quoted text). */
     fun relayCommandOk(cmd: String): Boolean =
         relayKeyRe.matches(cmd) || relayPosRe.matches(cmd) || (relayTextRe.matches(cmd) && !cmd.contains('\n'))
+
+    /**
+     * Turns one of the agent's own input commands into a line for [Injector] (fast path, no new process per key):
+     * "k <code> <0|1 long>", "t x y", "s x1 y1 x2 y2 ms", "x <base64 utf-8 text>". [keyCode] maps KEYCODE_NAME -> number.
+     */
+    fun injectLine(cmd: String, keyCode: (String) -> Int?): String? {
+        if (!relayCommandOk(cmd)) return null
+        val p = cmd.removePrefix("input ")
+        return when {
+            p.startsWith("keyevent ") -> {
+                val long = p.contains("--longpress ")
+                val arg = p.substringAfterLast(' ')
+                val code = arg.toIntOrNull() ?: keyCode(arg)?.takeIf { it > 0 } ?: return null
+                "k $code ${if (long) 1 else 0}"
+            }
+            p.startsWith("tap ") -> "t " + p.removePrefix("tap ")
+            p.startsWith("swipe ") -> "s " + p.removePrefix("swipe ")
+            p.startsWith("text '") -> {
+                val raw = p.removePrefix("text ").removeSurrounding("'").replace("'\\''", "'")
+                val text = raw.replace("%s", " ").replace("\\%", "%")
+                "x " + base64(text.toByteArray(Charsets.UTF_8))
+            }
+            else -> null
+        }
+    }
 
     /** Relay target: private IPv4 (10/8, 172.16/12, 192.168/16) or Tailscale (100.64/10), optional :port. */
     fun relayTarget(s: String?): Pair<String, Int>? {

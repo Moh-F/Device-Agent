@@ -129,6 +129,7 @@ object Control {
             else -> null
         }
         if (adbReady() && shell != null) {
+            if (DeviceShell.fastInput(shell)) return Result(true, "adb-fast")
             val r = runCatching { DeviceShell.shell(shell) }.getOrNull()
             if (r != null && r.first == 0) return Result(true, "adb")
         }

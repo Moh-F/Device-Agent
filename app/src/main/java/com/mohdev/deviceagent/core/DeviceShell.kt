@@ -86,7 +86,7 @@ object DeviceShell {
     fun reset() { conn?.close(); conn = null }
 
     /** Deletes the agent's ADB key so the next connection asks for authorisation again. */
-    fun resetKey() { reset(); MiniAdb.deleteKeys(app.filesDir); state = State.UNKNOWN; AppLog.i("adb", "key reset") }
+    fun resetKey() { reset(); fastInput.close(); MiniAdb.deleteKeys(app.filesDir); state = State.UNKNOWN; AppLog.i("adb", "key reset") }
 
     private fun <T> withConn(block: (MiniAdb) -> T): T = try {
         block(shared())
@@ -115,6 +115,18 @@ object DeviceShell {
             AppLog.i("adb", "install ($size bytes): $out")
             return out.contains("Success") to out
         } finally { c.close() }
+    }
+
+    /** Fast input over a second local ADB connection (see [Injector]); null when not possible here. */
+    private val fastInput by lazy {
+        FastInput(app.packageName, { synchronized(this) { open() } }) { AppLog.i("adb", it) }
+    }
+
+    /** Sends an `input ...` command through the long-running injector. False = use [shell]. */
+    fun fastInput(cmd: String): Boolean {
+        if (amazon || state != State.OK) return false
+        val line = Cmd.injectLine(cmd) { android.view.KeyEvent.keyCodeFromString(it) } ?: return false
+        return fastInput.send(line)
     }
 
     fun available(): Boolean = runCatching { shell("echo ok").first == 0 }.getOrDefault(false)

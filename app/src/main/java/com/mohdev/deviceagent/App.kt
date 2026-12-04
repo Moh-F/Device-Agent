@@ -8,6 +8,7 @@ import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.Relay
+import com.mohdev.deviceagent.core.SamsungTv
 import com.mohdev.deviceagent.core.Stats
 import com.mohdev.deviceagent.core.Settings
 
@@ -22,6 +23,7 @@ class App : Application() {
         ScreenStream.init(this)
         Control.init(this)
         Relay.init(this)
+        SamsungTv.init(this)
         Provision.init(this)
     }
 }

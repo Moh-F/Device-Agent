@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- Fast remote input: instead of a new `input` process per key (300-800 ms on a Fire TV stick), the agent starts one small injector on the device over ADB (`app_process`, class `core.Injector`) and sends each key, tap, swipe or text as one line. Used by the Fire TV relay and by self-ADB on Google TV and phones; falls back to `input` when the injector cannot start.
+- Samsung TV (Tizen 2016+): new "Samsung TV" tab in the panel. The agent (e.g. on the Google TV) talks to the TV's network remote (WebSocket 8001/8002): all remote keys, sources/HDMI, volume, app list and launch, text, Wake-on-LAN. With Anynet+ (HDMI-CEC) the keys also reach the device on the active HDMI input. New setting "Samsung TV" (IP), API `GET/POST /api/samsung`.
+
 ## 0.5.0
 - Live view with much less delay: the browser decodes every frame at once with WebCodecs where the page allows it (HTTPS), otherwise MediaSource now keeps at most ~0.15 s behind (was up to 1 s). The agent encodes in real-time mode (no B-frames, low-latency hints, key frame every second) and drops to the next key frame instead of queueing more than ~0.2 s per viewer.
 - Tailscale gateway: a device with Tailscale (e.g. Google TV) forwards port 8766 to another agent in the home (setting "Tailscale gateway"), for devices that cannot run Tailscale (Fire TV Stick on Fire OS 6). Only Tailscale peers may connect; the other agent still checks its own token. The settings show the outside link.

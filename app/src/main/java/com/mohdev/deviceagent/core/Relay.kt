@@ -17,6 +17,7 @@ import java.net.URL
 object Relay {
     private lateinit var app: Context
     private val conns = HashMap<String, MiniAdb>()
+    private val fast = HashMap<String, FastInput>()
 
     fun init(ctx: Context) { app = ctx.applicationContext }
 
@@ -37,10 +38,23 @@ object Relay {
     @Synchronized
     private fun drop(host: String, port: Int) { conns.remove("$host:$port")?.close() }
 
+    @Synchronized
+    private fun fastFor(host: String, port: Int): FastInput = fast.getOrPut("$host:$port") {
+        FastInput(app.packageName, {
+            drop(host, port)   // Fire OS adbd serves one client at a time: the injector gets the only connection
+            MiniAdb.connect(host, port, MiniAdb.loadKeys(app.filesDir)) { AppLog.i("relay", it) }
+        }) { AppLog.i("relay", "$host: $it") }
+    }
+
     /** Runs one validated input command on [target] over network ADB. One retry on a dropped connection. */
     fun run(target: String, cmd: String): Pair<Int, String> {
         val (host, port) = Cmd.relayTarget(target) ?: throw IllegalArgumentException("target must be a private or Tailscale IPv4")
         require(cmd == "echo ok" || Cmd.relayCommandOk(cmd)) { "only input commands are relayed" }
+        // fast path: one long-running injector on the target instead of a new `input` process per key
+        val f = fastFor(host, port)
+        val line = if (cmd == "echo ok") "p" else Cmd.injectLine(cmd) { android.view.KeyEvent.keyCodeFromString(it) }
+        if (line != null && f.send(line)) return 0 to "ok (fast)"
+        f.close()
         return try {
             conn(host, port).shell(cmd)
         } catch (first: Throwable) {

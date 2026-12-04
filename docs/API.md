@@ -32,6 +32,13 @@ Runs one input command on another device in the home over network ADB (used by F
 `{"target":"…","action":"test"}`. Only `input keyevent|tap|swipe|text '…'` and only private or Tailscale IPv4 targets
 (port 5555 unless given). The target shows "Allow debugging?" once for this agent's key.
 
+## Samsung TV (`GET /api/samsung`, `POST /api/samsung`)
+Bridge to a Samsung Smart TV (Tizen 2016+) on the home network, set by the agent setting `samsungTv` (IP).
+`GET` returns `{configured, ip, online, name, model, power, connected, canWake, error}`. `POST` bodies:
+`{"action":"key","key":"KEY_HDMI1","hold":false}`, `{"action":"text","text":"…"}`, `{"action":"apps"}` -> `{apps:[{appId,name}]}`,
+`{"action":"launch","appId":"…"}`, `{"action":"wake"}` (Wake-on-LAN), `{"action":"disconnect"}`.
+The TV asks "Allow Device Agent?" once; the token (port 8002) is kept per TV.
+
 ## Setup (`GET /api/setup`, `POST /api/setup`)
 
 One-time hands-free setup. `GET` returns `{done, screenWithoutDialog, backgroundStart, secureSettings, commands[]}`.

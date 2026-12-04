@@ -54,6 +54,7 @@ object Schema {
         FBool("lanServer", gAccess, Tri("التحكم بالجهاز من المتصفح", "Browser control of this device", "Gerätesteuerung im Browser"), true),
         FText("gateway", gAccess, Tri("بوابة Tailscale لجهاز آخر (رابط وكيله، مثل Fire TV)", "Tailscale gateway for another device (its agent link, e.g. Fire TV)", "Tailscale-Gateway für ein anderes Gerät (Agent-Link, z. B. Fire TV)"), ""),
         FText("relay", gAccess, Tri("جهاز وسيط للتحكم (رابط وكيل على جهاز آخر، لـ Fire TV)", "Control relay (link of an agent on another device, for Fire TV)", "Steuer-Relais (Link eines Agenten auf einem anderen Gerät, für Fire TV)"), ""),
+        FText("samsungTv", gAccess, Tri("شاشة سامسونغ للتحكم (عنوان IP، مثل 192.168.178.50)", "Samsung TV to control (IP address, e.g. 192.168.178.50)", "Samsung-TV zum Steuern (IP-Adresse, z. B. 192.168.178.50)"), ""),
         FChoice("streamQuality", gStream, Tri("جودة البث المباشر", "Live view quality", "Qualität der Live-Ansicht"), "medium",
             listOf("low" to Tri("منخفضة (للإنترنت البطيء)", "Low (slow internet)", "Niedrig (langsames Internet)"), "medium" to Tri("متوسطة 720p", "Medium 720p", "Mittel 720p"), "high" to Tri("عالية 1080p", "High 1080p", "Hoch 1080p"))),
         FBool("autoStart", gStart, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل والتحديث", "Start the agent after reboot and update", "Agent nach Neustart und Update starten"), true),
