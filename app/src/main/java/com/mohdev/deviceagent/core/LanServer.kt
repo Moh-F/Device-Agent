@@ -67,6 +67,8 @@ object LanServer {
         return token
     }
 
+    fun running(): Boolean = server?.isClosed == false
+
     fun address(): String = server?.let { "http://${localIp() ?: "?"}:${it.localPort}" } ?: ""
 
     fun start(ctx: Context) {
@@ -172,6 +174,11 @@ object LanServer {
             while (read < b.size) { val n = input.read(b, read, b.size - read); if (n < 0) break; read += n }
         }
         if (raw) sock.soTimeout = 300_000   // big APK over Wi-Fi
+        when {   // access log: page opens, live view, every change (not polling)
+            method == "GET" && path == "/" -> Access.add(addr.hostAddress ?: "?", "open page (${Access.where(addr.address)})")
+            method == "GET" && path == "/ws" -> Access.add(addr.hostAddress ?: "?", "live view")
+            method == "POST" -> Access.add(addr.hostAddress ?: "?", path)
+        }
 
         DeviceApi.handle(app, Req(method, path, query, headers, body, input, len))?.let { r ->
             send(out, r.code, r.type, r.body, r.extra); return

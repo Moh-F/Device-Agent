@@ -80,6 +80,11 @@ object DeviceApi {
             post && r.path == "/api/relay" -> relay(r.json())
             get && r.path == "/api/samsung" -> Resp.json(SamsungTv.info())
             post && r.path == "/api/samsung" -> samsung(r.json())
+            post && r.path == "/api/message" -> r.json().let { b ->
+                Resp.json(JSONObject().put("ok", true).put("via", Notice.show(b.optString("text"), b.optInt("seconds", 15))))
+            }
+            post && r.path == "/api/quick" -> quick(r.json())
+            get && r.path == "/api/access" -> Resp.json(Access.json())
             get && r.path == "/api/setup" -> Resp.json(Provision.status())
             post && r.path == "/api/setup" -> Resp.json(JSONObject().put("result", Provision.runSelf()).put("status", Provision.status()))
             else -> null
@@ -313,6 +318,22 @@ object DeviceApi {
         val png = DeviceShell.execBytes("screencap -p")
         if (png.size < 8 || png[1] != 'P'.code.toByte()) return Resp.err("screencap failed: " + String(png.copyOf(minOf(200, png.size))), 500)
         return Resp.png(png)
+    }
+
+    /** One-tap help actions that work without ADB where possible. */
+    private fun quick(b: JSONObject): Resp {
+        val ok = when (b.optString("action")) {
+            "home" -> Notice.open(null)
+            "open" -> {
+                val pkg = b.optString("pkg")
+                if (!Cmd.validPkg(pkg)) return Resp.err("bad package")
+                Notice.open(pkg)
+            }
+            "restart-agent" -> { AgentWatch.restartSoon(); true }
+            else -> return Resp.err("action: home, open or restart-agent")
+        }
+        AppLog.i("api", "quick ${b.optString("action")} ${b.optString("pkg")}")
+        return Resp.json(JSONObject().put("ok", ok).put("output", if (ok) "" else "not installed or not allowed"), if (ok) 200 else 404)
     }
 
     private fun power(b: JSONObject): Resp {
