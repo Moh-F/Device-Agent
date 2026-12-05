@@ -13,6 +13,7 @@ const helper = mk(`${ws}/v1/help/${s.code}`);
 const hw = wait(helper, 'wait'); await open(helper); await hw;
 const j = JSON.parse(await wait(agent, 'join')); console.log('agent sees join', j.id);
 helper.send('before-consent');
+await new Promise(r => setTimeout(r, 1500)); // let it reach the relay before the device answers (two separate connections)
 const ok = wait(helper, '"ok"'); agent.send(JSON.stringify({ t: 'allow', id: j.id })); await ok; console.log('helper allowed');
 helper.send('hello');
 const f = JSON.parse(await wait(agent, '"from"')); if (f.d !== 'hello') throw new Error('got ' + f.d); console.log('helper -> agent ok (pre-consent dropped)');
