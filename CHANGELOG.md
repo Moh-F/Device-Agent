@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.2
+- Phone layout: the "☰ Settings" button covered the title and the top was cut off under the status bar. The screen now keeps clear of system bars and cut-outs, reserves a top row for the button, and caps the title size on narrow screens.
+
 ## 0.6.1
 - Main screen: the control page link opens in this device's browser when tapped, and "Open link" / "Copy link" buttons sit under the QR code. Without a browser (many TVs) the agent says so.
 
