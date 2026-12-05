@@ -22,3 +22,19 @@ test('binary frames carry the helper id', () => {
   assert.deepEqual([...u.body], [9, 8]);
   assert.equal(untag(new Uint8Array([1])), null);
 });
+
+import { tunnelPath, cleanQuery } from '../src/lib.js';
+
+test('tunnel paths', () => {
+  const sid = 'a'.repeat(32);
+  assert.deepEqual(tunnelPath(`/s/123456789/${sid}/api/x`), { code: '123456789', sid, rest: '/api/x' });
+  assert.equal(tunnelPath(`/s/123456789/${sid}`).rest, '');
+  assert.equal(tunnelPath('/s/12345678/' + sid + '/'), null);
+  assert.equal(tunnelPath('/s/123456789/short/'), null);
+});
+
+test('the page token never reaches the device through the relay', () => {
+  assert.equal(cleanQuery('?token=abc&x=1'), '?x=1');
+  assert.equal(cleanQuery('?token=abc'), '');
+  assert.equal(cleanQuery(''), '');
+});

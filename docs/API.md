@@ -51,3 +51,14 @@ One-time hands-free setup. `GET` returns `{done, screenWithoutDialog, background
   other apps" is granted by the one-time setup, else a toast). `seconds` 3–120, default 15.
 - `POST /api/quick {action}`: `home`, `open` (with `pkg`, launched by intent, no ADB needed), `restart-agent`.
 - `GET /api/access`: last 200 uses of the control page (page opens, live view, every POST) with time and client IP.
+
+## Remote help over the internet (relay)
+The agent does not open a port for this. With "Get remote help" (or setting `supportAlways`) it connects OUT to the relay
+(`relayUrl`, source in `relay/`, deployed by `.github/workflows/relay.yml`) and gets a 9-digit code.
+
+- Helper: open the relay page, enter the code (and a name). The device asks its owner; after "allow" the helper is sent to
+  `https://<relay>/s/{code}/{link}/`, which is this control page served through the relay.
+- The relay forwards each request of that link to the device over the device's WebSocket; the agent replays it on
+  `127.0.0.1:8765` with its own token (header `X-Token`) and the helper's name (`X-Helper`, URL-encoded, shown in the access log).
+  `/api/token` is refused through the relay. Uploads and downloads are streamed in chunks; live view frames over 1 MiB are dropped.
+- Protocol between device and relay: see the header comment of `relay/src/worker.js`.

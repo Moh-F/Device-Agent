@@ -133,9 +133,11 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
  <div id="log"></div>
 </section>
 </div>
-<script src="/jmuxer.js?token={{TOKEN}}"></script>
+<script src="jmuxer.js"></script>
 <script>
 const T=new URLSearchParams(location.search).get('token')||'';
+// B: path prefix when the page is opened through the internet relay (/s/{code}/{link}/), empty at home
+const B=location.pathname.replace(/\/[^/]*$/,'');
 const L=(navigator.language||'en').slice(0,2);const lang=['ar','de'].includes(L)?L:'en';
 if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}
 const I={
@@ -176,7 +178,7 @@ done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmO
 const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 const $=id=>document.getElementById(id);
-const q=p=>p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T);
+const q=p=>B+p+(T?(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T):'');
 async function api(p,opt){const r=await fetch(q(p),opt);const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
 const post=(p,o)=>api(p,{method:'POST',body:JSON.stringify(o)});
 function st(m,bad){$('st').textContent=m;$('st').style.color=bad?'var(--bad)':''}
@@ -233,7 +235,7 @@ function liveStart(){wantLive=true;if(ws)return;
  if(WC){jm=null}else
  jm=new JMuxer({node:vid,mode:'video',flushingTime:0,fps:30,maxDelay:60,debug:false,
   onReady:()=>{jmReady=true;for(const f of pend)jm.feed(f);pend=[]},onError:()=>{send({type:'keyframe'})}});
- ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?token='+encodeURIComponent(T));ws.binaryType='arraybuffer';
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+q('/ws'));ws.binaryType='arraybuffer';
  ws.onmessage=e=>{
   if(typeof e.data==='string'){const o=JSON.parse(e.data);
    if(o.type==='status'){live=o;if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
@@ -361,7 +363,7 @@ async function loadAgent(){loadAccess();window._schema=await api('/api/schema');
 $('adbTest').onclick=()=>act(()=>post('/api/adb',{action:'test'})).then(loadInfo);
 $('ctlEnable').onclick=()=>act(()=>post('/api/control',{action:'enable'})).then(loadInfo);
 $('adbReset').onclick=()=>{if(confirm(t('sure')))act(()=>post('/api/adb',{action:'reset-key'}))};
-$('rotate').onclick=async()=>{if(!confirm(t('sure')))return;const r=await act(()=>post('/api/token',{}));if(r&&r.token){alert(t('newTokenMsg'));location.href='/?token='+r.token}};
+$('rotate').onclick=async()=>{if(!confirm(t('sure')))return;const r=await act(()=>post('/api/token',{}));if(r&&r.token){alert(t('newTokenMsg'));location.href=B+'/?token='+r.token}};
 
 
 (async()=>{try{badges(await api('/api/info'))}catch(e){}})();

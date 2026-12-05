@@ -20,6 +20,7 @@ import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.LanServer
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Support
 
 /** Keeps the LAN control server alive while the agent's screen is not in front (foreground service). */
 class AgentService : Service() {
@@ -30,6 +31,7 @@ class AgentService : Service() {
         LanServer.start(this)
         Gateway.sync()
         AgentWatch.start(this)
+        Support.sync()   // "always available" remote help
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
@@ -59,6 +61,7 @@ class AgentService : Service() {
         ScreenStream.release()
         ScreenStream.promote = {}
         AgentWatch.stop()
+        Support.stop(end = false)
         Gateway.stop()
         LanServer.stop()
         super.onDestroy()

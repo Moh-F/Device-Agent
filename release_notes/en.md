@@ -1,1 +1,1 @@
-Version 0.7.0: message on the device screen, quick help buttons (Home, YouTube, restart agent), log of who used the control page, watchdog restarts the server when it stops.
+Version 0.8.0: remote help over the internet for any device anywhere: "Get remote help" shows a 9-digit code, your helper enters it on the help page, and the device asks you before letting them in (this time or always for this person).

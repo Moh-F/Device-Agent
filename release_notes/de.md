@@ -1,1 +1,1 @@
-Version 0.7.0: Nachricht auf dem Gerätebildschirm, Schnellhilfe-Tasten (Start, YouTube, Agent neu starten), Protokoll der Zugriffe auf die Steuerseite, Wächter startet den Server bei Ausfall neu.
+Version 0.8.0: Fernhilfe über das Internet für jedes Gerät überall: „Fernhilfe anfordern“ zeigt einen 9-stelligen Code, die helfende Person gibt ihn auf der Hilfeseite ein, und das Gerät fragt vorher (dieses Mal oder immer für diese Person).
