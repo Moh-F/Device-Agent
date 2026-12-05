@@ -9,3 +9,54 @@ Quick rules
 - Release is automatic: raise `VERSION_NAME` + release notes in the PR, merge once CI is green, and confirm the Release run published `vX.Y.Z`. Never stop at a PR or hand the owner build/sign/publish steps.
 - No Android SDK in the sandbox: CI is the compiler. Push, read the CI log, fix. Say plainly what was tested and what was not.
 - Public repo: keep LICENSE (all rights reserved), SECURITY.md, CODEOWNERS and the rulesets in `docs/`. Changes to `main` go through a pull request once rulesets are active.
+
+---
+
+# ذاكرة المشروع (Project memory)
+
+> اقرأ هذا القسم كاملاً قبل أي عمل، وحدّثه في نهاية كل مهمة (انظر «قاعدة التحديث»).
+> آخر تحديث: 2026-12-05 · الإصدار المنشور `v0.6.0` (code 10) · PR #22 مفتوح لـ `0.6.1`
+
+## ما هو التطبيق
+وكيل (agent) صغير لأجهزة Android TV و Fire TV و Google TV والجوالات: يفتح صفحة تحكم محمية بـ token على الشبكة المنزلية
+(والبعيدة عبر Tailscale) للتحكم الكامل بالجهاز من أي متصفح: معلومات، تطبيقات (تثبيت APK من المتصفح، إيقاف، مسح، إلغاء)،
+بث الشاشة حياً (H.264) مع ريموت كامل، إعدادات Android، shell اختياري، سجل حي. وأيضاً جسر للتحكم بتلفاز Samsung عبر الشبكة.
+
+## التقنية والبنية
+- Kotlin + Compose، مبني من `Moh-F/App-Template`. `com.mohdev.deviceagent` · `minSdk 24` · المنفذ الثابت `8765` (و `8766` لبوابة Tailscale).
+- `core/`: `LanServer` (HTTP + WS)، `DeviceApi`، `MiniAdb` (عميل ADB خاص، منقول من Mawaqit-Home)، `DeviceShell`، `Injector` + `FastInput` (حقن مفاتيح سريع عبر `app_process`)،
+  `ScreenStream` (MediaProjection → H.264)، `Control` (Accessibility)، `Relay` (تحكم Fire TV عبر وكيل آخر)، `Gateway` (Tailscale)، `SamsungTv` (WebSocket 8001/8002 + WoL)،
+  `Provision` (إعداد لمرة واحدة)، `Stats` (لوحة التحكم المشتركة)، `Settings` (Schema)، `Updater`، `Redact`.
+- واجهة API موثّقة في `docs/API.md`. سكربت `scripts/provision-device.ps1` لإعداد جهاز من الكمبيوتر.
+- اختبارات وحدة: `CmdTest`, `MiniAdbTest`, `WsNetTest`, `GatewayTest`, `ProvisionTest`, `UpdaterRedactTest`.
+
+## البناء والإصدار
+- كل دمج في `main` يرفع `VERSION_NAME` (+ `VERSION_CODE`, `CHANGELOG.md`, `release_notes/{ar,en,de}.md`) → `Device-Agent-vX.Y.Z.apk` + `latest.json` يُنشران تلقائياً.
+- **Claude يدمج بنفسه بعد نجاح CI** ثم يتأكد أن Release نشر `vX.Y.Z` (متفق عليه، انظر Quick rules بالأعلى).
+- الأسرار الأربعة موجودة (`KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+
+## ما تم إنجازه (مختصر زمني)
+- **11-30:** 0.1.0 (صفحة تحكم + API + self-ADB)، 0.2.0 (هوية خاصة، بث حي، Accessibility، Tailscale)، إصدار تلقائي، 0.2.1–0.3.3 (Fire TV: لا self-ADB، تحكم عبر relay، إعادة التشغيل بعد التحديث، مهلة relay 45 ث).
+  أيضاً دُمج هنا تحديثان للقالب: عميل dashboard مدمج (#11) و ruleset الوسوم + تدفق الإصدار التلقائي في working agreement (#12).
+- **12-01:** 0.4.0 — زر إعدادات للّمس، إعدادات بأقسام، إعداد تلقائي لمرة واحدة (`/api/setup`).
+- **12-04:** 0.5.0 — بث بتأخير أقل (WebCodecs/MSE)، بوابة Tailscale، إصلاح الريموت في حقول النص؛ 0.6.0 — إدخال سريع بـ Injector + تبويب Samsung TV (`/api/samsung`).
+
+## قرارات متفق عليها
+- الوصول فقط من عناوين خاصة (LAN) أو Tailscale (100.64.0.0/10, fd7a::/48) ومع token من 24 حرفاً. HTTP عادي: لا يُفتح المنفذ للإنترنت أبداً.
+- shell الحر معطّل افتراضياً.
+- Fire TV (Fire OS 6): لا محاولة self-ADB أبداً (تُعطّل adbd)؛ التحكم عبر relay على جهاز آخر في البيت (Google TV).
+- الوكيل يفعّل خدمة التحكم بنفسه مرة واحدة لكل تشغيل (لا تكرار كل 5 ث).
+- هوية بصرية خاصة (midnight/cyan)، ليست شكل Mawaqit.
+
+## مفتوح / معروف
+- PR #22 (0.6.1): فتح ونسخ رابط صفحة التحكم — CI أخضر، ينتظر الدمج.
+- 9 PRs من Dependabot مفتوحة (بعضها major مثل AGP 9 و Kotlin 2.4 — لا تُدمج، القاعدة minor/patch فقط).
+- لم يُجرَّب على الأجهزة: Injector عبر relay على Fire TV، اقتران Samsung TV.
+- الفيديو المحمي (Netflix…) يظهر أسود في البث (قيد من Android).
+
+## العلاقة بالتطبيقات الأخرى
+- `MiniAdb` من Mawaqit-Home. يرسل إحصاءات/أخطاء للوحة المشتركة في `Moh-F/FA-IPTV/dashboard`.
+- يحتوي نسخة أحدث من القالب ومهارة app-standards مقارنة بـ `Moh-F/App-Template` (انظر ملاحظات App-Template).
+
+## قاعدة التحديث (إلزامية)
+في نهاية كل مهمة/PR: حدّث «آخر تحديث» والإصدار، أضف سطراً في «ما تم إنجازه»، انقل أي قرار جديد إلى «قرارات متفق عليها»، وحدّث «مفتوح / معروف». التعديل ضمن نفس الـ PR.
