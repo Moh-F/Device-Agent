@@ -4,7 +4,9 @@ package com.mohdev.deviceagent
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import com.mohdev.deviceagent.core.ScreenStream
 
@@ -15,7 +17,13 @@ class ProjectionActivity : Activity() {
         if (savedInstanceState == null) {
             val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             @Suppress("DEPRECATION")
-            startActivityForResult(mpm.createScreenCaptureIntent(), 1)
+            // Android 14+: ask for the ENTIRE screen. Without a config, some phones (Samsung One UI) offer only
+            // "a single app", so the stream would show just one app instead of settings, home and all apps.
+            val intent = if (Build.VERSION.SDK_INT >= 34) {
+                runCatching { mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) }
+                    .getOrElse { mpm.createScreenCaptureIntent() }
+            } else mpm.createScreenCaptureIntent()
+            startActivityForResult(intent, 1)
         }
     }
 

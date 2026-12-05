@@ -1,1 +1,1 @@
-Version 0.6.2: Einstellungs-Schaltfläche überdeckt den Titel auf dem Handy nicht mehr; Inhalt nicht mehr unter der Statusleiste.
+Version 0.6.3: Ab Android 14 wird automatisch der ganze Bildschirm geteilt, nicht nur eine App.

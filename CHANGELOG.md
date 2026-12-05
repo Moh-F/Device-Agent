@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.3
+- Live view on Android 14+: the agent asks for the entire screen (MediaProjectionConfig for the default display). Samsung phones offered only "a single app" without it, so settings and other apps were not visible.
+
 ## 0.6.2
 - Phone layout: the "☰ Settings" button covered the title and the top was cut off under the status bar. The screen now keeps clear of system bars and cut-outs, reserves a top row for the button, and caps the title size on narrow screens.
 
