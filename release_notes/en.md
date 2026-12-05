@@ -1,1 +1,1 @@
-Version 0.6.2: the settings button no longer covers the title on phones; content stays clear of the status bar.
+Version 0.6.3: on Android 14 and newer the live view asks for the entire screen automatically, not a single app.
