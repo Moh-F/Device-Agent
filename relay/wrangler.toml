@@ -1,0 +1,14 @@
+# Cloudflare Worker: internet relay so a helper can reach a Device Agent anywhere (support code + consent on the device).
+# Deployed by .github/workflows/relay.yml. Free plan: SQLite-backed Durable Objects.
+name = "device-agent-relay"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "SESSIONS"
+class_name = "Session"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Session"]
