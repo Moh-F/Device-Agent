@@ -7,6 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -148,7 +151,8 @@ fun AppContent() {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // edge-to-edge window: keep content out of the status / navigation bars and display cut-outs
+    BoxWithConstraints(Modifier.fillMaxSize().background(Settings.color("bgColor")).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val narrow = maxWidth < 720.dp   // phones and small windows: the menu covers the whole screen
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxSize()) { MainScreen() }
@@ -156,7 +160,8 @@ fun AppContent() {
         }
         if (AppState.settingsOpen && narrow) SettingsPanel(Modifier.fillMaxSize())
         // Visible menu button: phones, tablets and laptops have no remote with a menu key
-        if (!AppState.settingsOpen) MenuButton(Modifier.align(Alignment.TopEnd).padding(12.dp)) { AppState.settingsOpen = true }
+        // on phones it sits in a reserved top bar of the main screen (MainScreen leaves room), never over the title
+        if (!AppState.settingsOpen) MenuButton(Modifier.align(Alignment.TopEnd).padding(if (narrow) 8.dp else 12.dp)) { AppState.settingsOpen = true }
         if (Settings.bool("showRibbon") || BuildConfig.DEBUG) {
             VersionRibbon("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.align(Alignment.BottomEnd))
         }

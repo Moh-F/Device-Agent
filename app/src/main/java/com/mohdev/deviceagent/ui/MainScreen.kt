@@ -133,7 +133,8 @@ fun MainScreen() {
                         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
                     }
                     Spacer(Modifier.width(14.dp))
-                    Text(stringResource(R.string.app_name), color = fg, fontSize = a.text(Settings.int("titleSize").toFloat()), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.app_name), color = fg, fontSize = a.text(Settings.int("titleSize").toFloat().let { if (wide) it else minOf(it, 32f) }),
+                        fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = a.text(Settings.int("titleSize").toFloat().let { if (wide) it else minOf(it, 32f) }) * 1.15f)
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
@@ -195,13 +196,14 @@ fun MainScreen() {
 
         if (wide) {
             Row(
-                Modifier.fillMaxSize().offset(shift.dp, shift.dp).padding(horizontal = pad, vertical = 24.dp),
+                Modifier.fillMaxSize().offset(shift.dp, shift.dp).padding(start = pad, end = pad, top = 56.dp, bottom = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) { Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { info() }; card() }
         } else {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad),
+                // top padding 64 dp: room for the settings button above the title (no overlap)
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 64.dp, bottom = pad),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) { info(); card() }
