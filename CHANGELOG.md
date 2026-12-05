@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1
+- Main screen: the control page link opens in this device's browser when tapped, and "Open link" / "Copy link" buttons sit under the QR code. Without a browser (many TVs) the agent says so.
+
 ## 0.6.0
 - Fast remote input: instead of a new `input` process per key (300-800 ms on a Fire TV stick), the agent starts one small injector on the device over ADB (`app_process`, class `core.Injector`) and sends each key, tap, swipe or text as one line. Used by the Fire TV relay and by self-ADB on Google TV and phones; falls back to `input` when the injector cannot start.
 - Samsung TV (Tizen 2016+): new "Samsung TV" tab in the panel. The agent (e.g. on the Google TV) talks to the TV's network remote (WebSocket 8001/8002): all remote keys, sources/HDMI, volume, app list and launch, text, Wake-on-LAN. With Anynet+ (HDMI-CEC) the keys also reach the device on the active HDMI input. New setting "Samsung TV" (IP), API `GET/POST /api/samsung`.
