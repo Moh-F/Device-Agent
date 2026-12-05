@@ -70,6 +70,9 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
    <div class="grid4"><button data-key="VOLUME_DOWN">🔉</button><button data-key="VOLUME_UP">🔊</button><button data-key="DEL">⌫</button><button data-key="ENTER">⏎</button></div>
    <div class="bar" style="margin:0"><input type="text" id="txt" maxlength="500"><button id="sendTxt" data-t="send"></button></div>
    <button class="hide" id="enableCtl" data-t="enableControl"></button>
+   <h2 data-t="help"></h2>
+   <div class="bar" style="margin:0"><input type="text" id="noteTxt" maxlength="500" data-tp="noteHint"><button id="noteSend" data-t="showMsg"></button></div>
+   <div class="grid3"><button class="sec" data-quick="home" data-t="home"></button><button class="sec" data-quick="youtube">YouTube</button><button class="sec" data-quick="restart-agent" data-t="restartAgent"></button></div>
   </div>
  </div>
 </section>
@@ -125,6 +128,7 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
 <section data-tab="agent">
  <div class="bar"><button class="sec" id="ctlEnable" data-t="enableControl"></button><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
  <div id="form"></div>
+ <h2 data-t="access"></h2><div id="access" class="mut"></div>
  <h2 data-t="log"></h2><div class="bar"><a class="btn" id="dl" data-t="download"></a><button class="sec" id="clr" data-t="clearView"></button></div>
  <div id="log"></div>
 </section>
@@ -148,7 +152,10 @@ const I={
  shellHint:['أوامر Shell حرّة. يجب تفعيلها أولاً من إعدادات الوكيل.','Free shell commands. Turn them on in the agent settings first.','Freie Shell-Befehle. Zuerst in den Agent-Einstellungen einschalten.'],run:['تشغيل','Run','Ausführen'],
  testAdb:['اختبار ADB','Test ADB','ADB testen'],resetKey:['إعادة مفتاح ADB','Reset ADB key','ADB-Schlüssel zurücksetzen'],renewToken:['تجديد الرمز','Renew token','Token erneuern'],
  log:['السجل','Log','Protokoll'],download:['تنزيل','Download','Herunterladen'],clearView:['مسح العرض','Clear view','Ansicht leeren'],
- sure:['متأكد؟','Are you sure?','Sicher?'],done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmOnDevice:['أكّد العملية على شاشة الجهاز','Confirm on the device screen','Am Gerät bestätigen'],
+ sure:['متأكد؟','Are you sure?','Sicher?'],
+ help:['مساعدة سريعة','Quick help','Schnelle Hilfe'],showMsg:['اعرض على الشاشة','Show on screen','Anzeigen'],noteHint:['رسالة تظهر على شاشة الجهاز','Message shown on the device screen','Nachricht auf dem Gerätebildschirm'],
+ restartAgent:['أعد تشغيل الوكيل','Restart agent','Agent neu starten'],access:['من دخل لوحة التحكم','Who used the control page','Wer die Steuerseite benutzt hat'],
+done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmOnDevice:['أكّد العملية على شاشة الجهاز','Confirm on the device screen','Am Gerät bestätigen'],
  search:['بحث','Search','Suchen'],adbOk:['ADB متصل','ADB connected','ADB verbunden'],adbNo:['ADB غير متاح','ADB unavailable','ADB nicht verfügbar'],
  model:['الطراز','Model','Modell'],android:['أندرويد','Android','Android'],screenS:['الشاشة','Screen','Bildschirm'],ram:['الذاكرة','RAM','RAM'],storage:['التخزين','Storage','Speicher'],
  battery:['البطارية','Battery','Akku'],uptime:['مدة التشغيل','Uptime','Laufzeit'],agentV:['إصدار الوكيل','Agent version','Agent-Version'],free:['متاح','free','frei'],
@@ -341,7 +348,16 @@ const logEl=$('log');
 function addLog(raw){let o;try{o=JSON.parse(raw)}catch(e){return}const d=document.createElement('div');
  d.className=o.l==='error'||o.l==='fatal'?'e':o.l==='warn'?'w':'';d.textContent=o.t+' ['+o.l+'] '+o.tag+': '+o.m+(o.st?'\n'+o.st:'');logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
 $('clr').onclick=()=>logEl.innerHTML='';$('dl').href=q('/download');
-async function loadAgent(){window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
+// quick help: message on the device screen, one-tap actions (work without ADB)
+$('noteSend').onclick=()=>{const v=$('noteTxt').value.trim();if(v)act(()=>post('/api/message',{text:v,seconds:20})).then(r=>{if(r)$('noteTxt').value=''})};
+$('noteTxt').placeholder=t('noteHint');$('noteTxt').onkeydown=e=>{if(e.key==='Enter')$('noteSend').click()};
+const YT=['com.google.android.youtube.tv','com.amazon.firetv.youtube','com.google.android.youtube'];
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=async()=>{const a=b.dataset.quick;
+ if(a==='youtube'){for(const p of YT){try{await post('/api/quick',{action:'open',pkg:p});st('✓ YouTube');return}catch(_){}}st('✗ YouTube',true);return}
+ act(()=>post('/api/quick',{action:a}))});
+async function loadAccess(){try{const a=await api('/api/access');const el=$('access');el.innerHTML='';
+ for(const x of a.slice(0,30)){const d=document.createElement('div');d.textContent=new Date(x.time).toLocaleString()+' · '+x.ip+' · '+x.what;el.appendChild(d)}}catch(_){}}
+async function loadAgent(){loadAccess();window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
 $('adbTest').onclick=()=>act(()=>post('/api/adb',{action:'test'})).then(loadInfo);
 $('ctlEnable').onclick=()=>act(()=>post('/api/control',{action:'enable'})).then(loadInfo);
 $('adbReset').onclick=()=>{if(confirm(t('sure')))act(()=>post('/api/adb',{action:'reset-key'}))};

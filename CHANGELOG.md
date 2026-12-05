@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Quick help in the live view: send a message that appears on the device screen over any app, and one-tap buttons (Home, YouTube, restart the agent). Apps open by intent, so this works without ADB.
+- Access log: the agent tab lists who opened the control page, used the live view or changed something (time and address, last 200).
+- Watchdog: every 30 s the agent service checks the control server and the Tailscale gateway and starts them again if they stopped.
+
 ## 0.6.3
 - Live view on Android 14+: the agent asks for the entire screen (MediaProjectionConfig for the default display). Samsung phones offered only "a single app" without it, so settings and other apps were not visible.
 

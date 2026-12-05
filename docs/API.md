@@ -44,3 +44,10 @@ The TV asks "Allow Device Agent?" once; the token (port 8002) is kept per TV.
 One-time hands-free setup. `GET` returns `{done, screenWithoutDialog, backgroundStart, secureSettings, commands[]}`.
 `POST` runs the commands over the agent's own ADB (accept "Allow debugging?" once; not on Fire OS) and returns
 `{result, status}`. From a computer: `.\scripts\provision-device.ps1 -Device <ip>`.
+
+## Quick help (`POST /api/message`, `POST /api/quick`, `GET /api/access`)
+
+- `POST /api/message {text, seconds}`: shows the text on the device screen over any app (overlay when "display over
+  other apps" is granted by the one-time setup, else a toast). `seconds` 3–120, default 15.
+- `POST /api/quick {action}`: `home`, `open` (with `pkg`, launched by intent, no ADB needed), `restart-agent`.
+- `GET /api/access`: last 200 uses of the control page (page opens, live view, every POST) with time and client IP.

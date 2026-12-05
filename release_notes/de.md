@@ -1,1 +1,1 @@
-Version 0.6.3: Ab Android 14 wird automatisch der ganze Bildschirm geteilt, nicht nur eine App.
+Version 0.7.0: Nachricht auf dem Gerätebildschirm, Schnellhilfe-Tasten (Start, YouTube, Agent neu starten), Protokoll der Zugriffe auf die Steuerseite, Wächter startet den Server bei Ausfall neu.
