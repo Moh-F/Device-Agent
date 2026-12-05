@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- Remote help over the internet for ANY device (home or far away), without Tailscale or open ports. "Get remote help" on the main screen connects the device out to the relay (`relay/`, Cloudflare Workers) and shows a 9-digit support code plus a QR code. The helper opens the relay page, enters the code, and the device asks: allow this time / always allow this person / decline (declined automatically after 2 minutes). Only then the helper gets a private link to the full control page: live view, remote, apps, APK install, settings.
+- The relay replays the helper's requests on the device against the agent's own server; the home-network token never leaves the device and token renewal is blocked through the relay. Allowed helpers are listed on the device and can be removed one by one; "Stop help" ends the session and every link.
+- "Always available" (setting `supportAlways`): same code after restarts, trusted people get in without asking again. Server address in the expert setting `relayUrl`.
+- Control page works under a path prefix (needed for the relay link); the access log names relay helpers.
+
 ## 0.7.0
 - Quick help in the live view: send a message that appears on the device screen over any app, and one-tap buttons (Home, YouTube, restart the agent). Apps open by intent, so this works without ADB.
 - Access log: the agent tab lists who opened the control page, used the live view or changed something (time and address, last 200).

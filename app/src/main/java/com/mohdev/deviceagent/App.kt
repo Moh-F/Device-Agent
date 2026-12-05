@@ -7,6 +7,7 @@ import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Notice
+import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.SamsungTv
@@ -27,5 +28,6 @@ class App : Application() {
         SamsungTv.init(this)
         Provision.init(this)
         Notice.init(this)
+        Support.init(this)
     }
 }

@@ -41,6 +41,7 @@ object AgentWatch {
             LanServer.start(app)
         }
         Gateway.sync()
+        Support.sync()
         LanServer.refreshUrls()
     }
 

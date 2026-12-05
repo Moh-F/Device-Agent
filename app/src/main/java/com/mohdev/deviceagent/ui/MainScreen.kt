@@ -74,6 +74,7 @@ import com.mohdev.deviceagent.core.Qr
 import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.adaptive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -161,6 +162,9 @@ fun MainScreen() {
                     if (ScreenStream.state == ScreenStream.State.OFF) {
                         AgentButton(Names.allowScreen.get(lang), acc, if (controlOn) Modifier.focusRequester(first) else Modifier) { ScreenStream.requestConsent() }
                     }
+                    if (Support.state == Support.State.OFF) {
+                        AgentButton(HelpNames.ask.get(lang), acc) { Support.start() }
+                    }
                     if (remote.isNotEmpty()) {
                         AgentButton(if (useRemote.value) Names.showLocal.get(lang) else Names.showRemote.get(lang), acc,
                             if (controlOn && ScreenStream.state != ScreenStream.State.OFF) Modifier.focusRequester(first) else Modifier) { useRemote.value = !useRemote.value }
@@ -194,19 +198,22 @@ fun MainScreen() {
             }
         }
 
+        // while remote help is on, its code replaces the home-network QR
+        val side: @Composable () -> Unit = { if (Support.state != Support.State.OFF) HelpCard(qrSize, acc, fg, muted) else card() }
+
         if (wide) {
             Row(
                 Modifier.fillMaxSize().offset(shift.dp, shift.dp).padding(start = pad, end = pad, top = 56.dp, bottom = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly,
-            ) { Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { info() }; card() }
+            ) { Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { info() }; side() }
         } else {
             Column(
                 // top padding 64 dp: room for the settings button above the title (no overlap)
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 64.dp, bottom = pad),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) { info(); card() }
+            ) { info(); side() }
         }
     }
 }

@@ -136,6 +136,9 @@ object LanServer {
         o.write(head.toByteArray(Charsets.ISO_8859_1)); o.write(body); o.flush()
     }
 
+    /** For the internet relay (Support), which calls this server on 127.0.0.1 on behalf of an allowed helper. */
+    internal fun localToken(): String = token
+
     private fun tokenOk(given: String?): Boolean =
         given != null && MessageDigest.isEqual(given.toByteArray(), token.toByteArray())
 
@@ -163,6 +166,7 @@ object LanServer {
         val query = target.substringAfter('?', "").split("&").filter { it.contains("=") }
             .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         if (method == "OPTIONS") { send(out, 200, "text/plain", ByteArray(0)); return }   // CORS preflight (central panel / hub)
+        if (method == "GET" && path == "/jmuxer.js") { send(out, 200, "application/javascript; charset=utf-8", jmuxer); return }   // public library, no secret
         if (!tokenOk(query["token"] ?: headers["x-token"])) {
             send(out, 403, "text/plain", "Forbidden".toByteArray()); return
         }
@@ -174,10 +178,15 @@ object LanServer {
             while (read < b.size) { val n = input.read(b, read, b.size - read); if (n < 0) break; read += n }
         }
         if (raw) sock.soTimeout = 300_000   // big APK over Wi-Fi
-        when {   // access log: page opens, live view, every change (not polling)
-            method == "GET" && path == "/" -> Access.add(addr.hostAddress ?: "?", "open page (${Access.where(addr.address)})")
-            method == "GET" && path == "/ws" -> Access.add(addr.hostAddress ?: "?", "live view")
-            method == "POST" -> Access.add(addr.hostAddress ?: "?", path)
+        // access log: page opens, live view, every change (not polling). Requests of the internet relay come from
+        // this device itself and carry the helper's name.
+        val who = headers["x-helper"]?.takeIf { addr.isLoopbackAddress }
+            ?.let { "relay: ${runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault("?").take(40)}" } ?: (addr.hostAddress ?: "?")
+        val where = if (who.startsWith("relay:")) "internet relay" else Access.where(addr.address)
+        when {
+            method == "GET" && path == "/" -> Access.add(who, "open page ($where)")
+            method == "GET" && path == "/ws" -> Access.add(who, "live view")
+            method == "POST" -> Access.add(who, path)
         }
 
         DeviceApi.handle(app, Req(method, path, query, headers, body, input, len))?.let { r ->
@@ -204,7 +213,6 @@ object LanServer {
             method == "GET" && path == "/download" ->
                 send(out, 200, "text/plain; charset=utf-8", AppLog.readAll().toByteArray(), "Content-Disposition: attachment; filename=\"app.log\"\r\n")
             method == "GET" && path == "/stream" -> stream(sock, out)
-            method == "GET" && path == "/jmuxer.js" -> send(out, 200, "application/javascript; charset=utf-8", jmuxer)
             method == "GET" && path == "/ws" && headers["upgrade"].equals("websocket", true) -> live(sock, input, out, headers["sec-websocket-key"] ?: return)
             else -> send(out, 404, "text/plain", "Not found".toByteArray())
         }
