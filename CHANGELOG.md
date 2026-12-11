@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+- "⛔ Stop all sharing" button on the agent's home screen (red, reachable with the TV remote) and "Stop sharing" in the agent's notification (works without opening the app). One press ends everything at once: live view and remote control (open connections are closed, screen capture is released), remote help over the internet (session ended, every helper link dies, "always available" off), signed-in browsers of the control page, and the Tailscale gateway port.
+- While stopped, the control server answers every request with "sharing stopped" (HTTP 423), at home, over Tailscale and through the relay; the browser shows a page that explains it. The state survives a restart. "Resume sharing" is only on the device and asks for the app PIN when one is set. Stopping needs no PIN.
+- Both are written to the security log.
+
 ## 0.10.0
 - App PIN on the device (Settings → 🔒 Security): 4–8 digits, stored as a PBKDF2 hash, waiting time after 5 wrong tries (30 s doubling up to 1 h). Asked before the settings, before the control link / QR is shown, before "always available" help and before "always allow this person". Number pad for the TV remote (number keys type directly). Phones: fingerprint or face (BiometricPrompt, setting `useBiometric`), the PIN stays as fallback. Stays open `lockMinutes` (5 min), locks again when the app goes to the background.
 - Control page password (set on the page: Agent → Security). Then the link alone no longer opens the page: the browser logs in once and keeps a session cookie (HttpOnly, SameSite=Strict); password again after 7 days unused or 30 days. Login needs the link (or a browser that was signed in before), 5 wrong tries lock that address (30 s doubling). The token is removed from the address bar after login. Signed-in browsers are listed and can be signed out one by one or all at once (also from the device). Device-to-device calls (`/api/relay`, `/api/license`) keep working with the token.

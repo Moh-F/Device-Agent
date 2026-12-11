@@ -198,7 +198,7 @@ const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 const $=id=>document.getElementById(id);
 const q=p=>B+p+(T?(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T):'');
-async function api(p,opt){const r=await fetch(q(p),opt);if(r.status===401){location.reload();throw new Error('login')}const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
+async function api(p,opt){const r=await fetch(q(p),opt);if(r.status===401||r.status===423){location.reload();throw new Error(r.status===423?'paused':'login')}const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
 const post=(p,o)=>api(p,{method:'POST',body:JSON.stringify(o)});
 function st(m,bad){$('st').textContent=m;$('st').style.color=bad?'var(--bad)':''}
 async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&(r.via==='confirm-on-device'||r.via==='installer')?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+(I[e.message]?t(e.message):e.message),true)}}

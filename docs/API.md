@@ -4,6 +4,14 @@ Base: `http://<device-ip>:8765`. Every request needs the token: `?token=...` or 
 Only private-network and Tailscale (100.64.0.0/10, fd7a::/48) clients are accepted. Responses are JSON (`{"ok":true,...}` / `{"ok":false,"error":"..."}`) unless noted.
 CORS is open (`*`) so a central control page can call it; the token is still required.
 
+## Sharing stopped on the device (0.11.0)
+
+"Stop all sharing" (button on the agent's home screen and in its notification) closes every live view / log
+stream, releases screen capture, ends remote help on the relay (and turns "always available" off), signs out
+every browser session and closes the Tailscale gateway port. Until "Resume sharing" is pressed on the device
+(behind the app PIN), **every** request answers `423` (`{"error":"paused"}`, or an explanation page for `GET /`),
+from the home network, Tailscale and the relay alike. The state survives a restart.
+
 ## Password and sessions (0.10.0)
 Once the owner sets a password (control page → Agent → Security), the token alone no longer opens anything except
 `POST /api/relay` and `GET /api/license` (device-to-device). Browsers log in and get the cookie `das`

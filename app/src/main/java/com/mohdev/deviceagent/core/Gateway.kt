@@ -37,6 +37,7 @@ object Gateway {
 
     @Synchronized
     fun sync() {
+        if (Share.isPaused()) { stop(); return }   // "stop all sharing" (core/Share.kt)
         val t = parse(Settings.str("gateway"))
         target = t?.let { it.first to it.second }
         token = t?.third ?: ""
