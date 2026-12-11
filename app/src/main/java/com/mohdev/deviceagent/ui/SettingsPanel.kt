@@ -79,7 +79,8 @@ private sealed class Item {
 /** index of the licence tile: opens the licence dialog, not a section */
 private const val LIC = 1000
 
-private val PanelBg = Color(0xF20B1220)
+// fully opaque: at 95 % the main screen showed through as a ghost (on the device and in the live view)
+private val PanelBg = Color(0xFF0B1220)
 private val Fg = Color(0xFFF1F5F2)
 private val Mut = Color(0xFF94A3B8)
 private val Acc = Color(0xFF22D3EE)
