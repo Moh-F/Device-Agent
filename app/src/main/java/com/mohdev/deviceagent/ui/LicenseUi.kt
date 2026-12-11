@@ -47,7 +47,7 @@ fun LicenseDialogs() {
             val st = License.state.st
             val key = License.payload?.key?.takeIf { st != "off" }
             val first = remember { FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+            LaunchedEffect(Unit) { kotlinx.coroutines.delay(150); runCatching { first.requestFocus() } }
             fun run(block: suspend () -> String) { msg = "…"; scope.launch { msg = runCatching { block() }.getOrElse { LicText.error(lang, it) } } }
             AlertDialog(
                 onDismissRequest = { AppState.lic = 0; msg = "" },
@@ -66,22 +66,22 @@ fun LicenseDialogs() {
                         Spacer(Modifier.height(12.dp))
                         // a column of full-width buttons: easy to walk with the remote, easy to tap
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Button(onClick = { msg = ""; AppState.lic = 2 }, Modifier.fillMaxWidth().focusRequester(first)) { Text(LicText.redeem.get(lang)) }
-                            if (st == "trial" || st == "expired") OutlinedButton(onClick = { run { License.request("trial"); LicText.requestSent.get(lang) } }, Modifier.fillMaxWidth()) { Text(LicText.request.get(lang)) }
-                            OutlinedButton(onClick = { run { License.check(); LicText.state(lang) } }, Modifier.fillMaxWidth()) { Text(LicText.checkNow.get(lang)) }
-                            OutlinedButton(onClick = { msg = ""; AppState.lic = 3 }, Modifier.fillMaxWidth()) { Text(LicText.transfer.get(lang)) }
-                            if (moveAsk) OutlinedButton(onClick = { run { License.request("transfer"); LicText.requestSent.get(lang) } }, Modifier.fillMaxWidth()) { Text(LicText.requestMove.get(lang)) }
+                            Button(onClick = { msg = ""; AppState.lic = 2 }, Modifier.fillMaxWidth().focusRing().focusRequester(first)) { Text(LicText.redeem.get(lang)) }
+                            if (st == "trial" || st == "expired") OutlinedButton(onClick = { run { License.request("trial"); LicText.requestSent.get(lang) } }, Modifier.fillMaxWidth().focusRing()) { Text(LicText.request.get(lang)) }
+                            OutlinedButton(onClick = { run { License.check(); LicText.state(lang) } }, Modifier.fillMaxWidth().focusRing()) { Text(LicText.checkNow.get(lang)) }
+                            OutlinedButton(onClick = { msg = ""; AppState.lic = 3 }, Modifier.fillMaxWidth().focusRing()) { Text(LicText.transfer.get(lang)) }
+                            if (moveAsk) OutlinedButton(onClick = { run { License.request("transfer"); LicText.requestSent.get(lang) } }, Modifier.fillMaxWidth().focusRing()) { Text(LicText.requestMove.get(lang)) }
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = { AppState.lic = 0; msg = "" }) { Text(Names.close.get(lang)) } },
+                confirmButton = { TextButton(onClick = { AppState.lic = 0; msg = "" }, modifier = Modifier.focusRing()) { Text(Names.close.get(lang)) } },
             )
         }
         2, 3 -> {
             val code = AppState.lic == 2
             var v by remember { mutableStateOf("") }
             val first = remember { FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+            LaunchedEffect(Unit) { kotlinx.coroutines.delay(150); runCatching { first.requestFocus() } }
             fun submit() {
                 if (v.isBlank()) return
                 val text = v
@@ -109,8 +109,8 @@ fun LicenseDialogs() {
                         )
                     }
                 },
-                confirmButton = { Button(onClick = { submit() }) { Text(LicText.send.get(lang)) } },
-                dismissButton = { TextButton(onClick = { AppState.lic = 1 }) { Text(LicText.cancel.get(lang)) } },
+                confirmButton = { Button(onClick = { submit() }, modifier = Modifier.focusRing()) { Text(LicText.send.get(lang)) } },
+                dismissButton = { TextButton(onClick = { AppState.lic = 1 }, modifier = Modifier.focusRing()) { Text(LicText.cancel.get(lang)) } },
             )
         }
     }

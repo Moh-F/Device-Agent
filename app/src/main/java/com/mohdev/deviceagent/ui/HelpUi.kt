@@ -102,7 +102,7 @@ fun HelpCard(qrSize: Dp, acc: Color, fg: Color, muted: Color) {
             Support.helpers.toList().forEach { h ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(h.name, color = fg, fontSize = 14.sp)
-                    TextButton(onClick = { Support.revoke(h) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    TextButton(onClick = { Support.revoke(h) }, modifier = Modifier.focusRing(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                         Text(HelpNames.revoke.get(lang), color = acc, fontSize = 13.sp)
                     }
                 }
@@ -110,12 +110,12 @@ fun HelpCard(qrSize: Dp, acc: Color, fg: Color, muted: Color) {
         }
         if (Settings.bool("supportAlways")) Text(HelpNames.alwaysOn.get(lang), color = muted, fontSize = 12.sp, textAlign = TextAlign.Center)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { Settings.set("supportAlways", "false"); Support.stop() }, shape = RoundedCornerShape(10.dp),
+            OutlinedButton(onClick = { Settings.set("supportAlways", "false"); Support.stop() }, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 Text(HelpNames.stop.get(lang), color = acc, fontSize = 13.sp)
             }
             if (!Settings.bool("supportAlways")) {
-                OutlinedButton(onClick = { Settings.set("supportAlways", "true"); Support.stop(end = false); Support.start() }, shape = RoundedCornerShape(10.dp),
+                OutlinedButton(onClick = { Settings.set("supportAlways", "true"); Support.stop(end = false); Support.start() }, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                     Text(HelpNames.always.get(lang), color = acc, fontSize = 13.sp)
                 }
@@ -143,9 +143,9 @@ fun HelpConsentDialog() {
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                Button(onClick = { Support.answer(r, Support.Answer.ONCE) }, modifier = Modifier.focusRequester(first)) { Text(HelpNames.allowOnce.get(lang)) }
-                TextButton(onClick = { Support.answer(r, Support.Answer.ALWAYS) }) { Text(HelpNames.allowAlways.get(lang)) }
-                TextButton(onClick = { Support.answer(r, Support.Answer.DENY) }) { Text(HelpNames.deny.get(lang)) }
+                Button(onClick = { Support.answer(r, Support.Answer.ONCE) }, modifier = Modifier.focusRing().focusRequester(first)) { Text(HelpNames.allowOnce.get(lang)) }
+                TextButton(onClick = { Support.answer(r, Support.Answer.ALWAYS) }, modifier = Modifier.focusRing()) { Text(HelpNames.allowAlways.get(lang)) }
+                TextButton(onClick = { Support.answer(r, Support.Answer.DENY) }, modifier = Modifier.focusRing()) { Text(HelpNames.deny.get(lang)) }
             }
         },
     )

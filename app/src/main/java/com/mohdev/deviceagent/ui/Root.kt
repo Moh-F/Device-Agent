@@ -42,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -176,7 +178,7 @@ fun AppContent() {
             onDismissRequest = { Stats.seen(ctx) },
             title = { Text(if (Stats.warn) "⚠  $name" else name) },
             text = { Text(m) },
-            confirmButton = { TextButton(onClick = { Stats.seen(ctx) }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { Stats.seen(ctx) }, modifier = Modifier.focusRing()) { Text("OK") } },
         )
     }
     if (Stats.blocked) {
@@ -211,6 +213,9 @@ fun UpdateDialog(info: UpdateInfo) {
         }
     }
     LaunchedEffect(Unit) { if (Settings.str("updateMode") == "auto" && !forced) start() }
+    // the remote starts on "Update" (the dialog window needs a moment before it can take focus)
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
 
     AlertDialog(
         onDismissRequest = { if (!forced) { Updater.snooze(ctx, info); AppState.update = null } },
@@ -227,12 +232,12 @@ fun UpdateDialog(info: UpdateInfo) {
             }
         },
         confirmButton = {
-            Button(onClick = { file?.let { Updater.install(ctx, it) } ?: start() }) { Text(Names.update.get(lang)) }
+            Button(onClick = { file?.let { Updater.install(ctx, it) } ?: start() }, modifier = Modifier.focusRing().focusRequester(first)) { Text(Names.update.get(lang)) }
         },
         dismissButton = {
             if (!forced) Row {
-                TextButton(onClick = { Updater.skip(ctx, info); AppState.update = null }) { Text(Names.skip.get(lang)) }
-                TextButton(onClick = { Updater.snooze(ctx, info); AppState.update = null }) { Text(Names.later.get(lang)) }
+                TextButton(onClick = { Updater.skip(ctx, info); AppState.update = null }, modifier = Modifier.focusRing()) { Text(Names.skip.get(lang)) }
+                TextButton(onClick = { Updater.snooze(ctx, info); AppState.update = null }, modifier = Modifier.focusRing()) { Text(Names.later.get(lang)) }
             }
         },
     )
@@ -257,7 +262,7 @@ fun LogDialog() {
                 items(lines) { Text(it, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.padding(vertical = 2.dp)) }
             }
         },
-        confirmButton = { TextButton(onClick = { AppState.showLog = false }) { Text(Names.close.get(lang)) } },
+        confirmButton = { TextButton(onClick = { AppState.showLog = false }, modifier = Modifier.focusRing()) { Text(Names.close.get(lang)) } },
     )
 }
 
@@ -265,6 +270,6 @@ fun LogDialog() {
 private fun MenuButton(modifier: Modifier, onClick: () -> Unit) {
     val lang = Settings.lang()
     TextButton(
-        onClick = onClick, modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)),
+        onClick = onClick, modifier = modifier.focusRing().clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)),
     ) { Text("☰  ${Names.settings.get(lang)}", color = Settings.color("textColor"), fontSize = 16.sp) }
 }

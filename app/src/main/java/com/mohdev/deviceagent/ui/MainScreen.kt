@@ -194,7 +194,7 @@ fun MainScreen() {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     // tap the address = open the control page in this device's browser
                     Text(shown, color = fg, fontSize = 13.sp, textAlign = TextAlign.Center, textDecoration = TextDecoration.Underline,
-                        modifier = Modifier.widthIn(max = qrSize + 80.dp).padding(top = 4.dp).clickable(enabled = shown.isNotEmpty()) { linkMsg = openLink(ctx, shown, lang) })
+                        modifier = Modifier.widthIn(max = qrSize + 80.dp).padding(top = 4.dp).tapOnly(enabled = shown.isNotEmpty()) { linkMsg = openLink(ctx, shown, lang) })
                 }
                 if (shown.isNotEmpty()) {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -239,7 +239,7 @@ private fun StatusRow(label: String, value: String, on: Boolean, acc: Color, fg:
 @Composable
 private fun AgentButton(text: String, acc: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
-        onClick = onClick, modifier = modifier,
+        onClick = onClick, modifier = modifier.focusRing(RoundedCornerShape(16.dp)),
         colors = ButtonDefaults.buttonColors(containerColor = acc, contentColor = Color(0xFF0B1220)),
         shape = RoundedCornerShape(12.dp),
     ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
@@ -247,7 +247,7 @@ private fun AgentButton(text: String, acc: Color, modifier: Modifier = Modifier,
 
 @Composable
 private fun SmallButton(text: String, acc: Color, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)),
+    OutlinedButton(onClick = onClick, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) { Text(text, color = acc, fontSize = 13.sp) }
 }
 
