@@ -70,6 +70,7 @@ object Schema {
         FColor("textColor", gColors, Tri("لون النص", "Text color", "Textfarbe"), "#F1F5F9"),
         FColor("mutedColor", gColors, Tri("لون النص الثانوي", "Secondary text", "Sekundärtext"), "#94A3B8"),
         FColor("accentColor", gColors, Tri("لون التمييز", "Accent color", "Akzentfarbe"), "#22D3EE"),
+        FColor("focusColor", gColors, Tri("لون إطار الاختيار (الريموت)", "Selection ring (remote)", "Auswahlrahmen (Fernbedienung)"), "#FFD60A"),
         FInt("titleSize", gText, Tri("حجم العنوان", "Title size", "Titelgröße"), 40, 20, 200, 4, "sp"),
         FChoice("digits", gText, Tri("شكل الأرقام", "Digits", "Ziffern"), "western",
             listOf("western" to Tri("0 1 2 3", "0 1 2 3", "0 1 2 3"), "arabic" to Tri("٠ ١ ٢ ٣", "٠ ١ ٢ ٣", "٠ ١ ٢ ٣"))),
@@ -113,10 +114,10 @@ object Schema {
     )
 
     val presetColors: Map<String, Map<String, String>> = mapOf(
-        "midnight" to mapOf("bgColor" to "#0B1220", "bg2Color" to "#13264A", "textColor" to "#F1F5F9", "mutedColor" to "#94A3B8", "accentColor" to "#22D3EE"),
-        "ocean" to mapOf("bgColor" to "#042F3A", "bg2Color" to "#0E7490", "textColor" to "#ECFEFF", "mutedColor" to "#A5F3FC", "accentColor" to "#FDE68A"),
-        "graphite" to mapOf("bgColor" to "#111111", "bg2Color" to "#262626", "textColor" to "#FAFAFA", "mutedColor" to "#A3A3A3", "accentColor" to "#A78BFA"),
-        "light" to mapOf("bgColor" to "#F8FAFC", "bg2Color" to "#E2E8F0", "textColor" to "#0F172A", "mutedColor" to "#475569", "accentColor" to "#0E7490"),
+        "midnight" to mapOf("bgColor" to "#0B1220", "bg2Color" to "#13264A", "textColor" to "#F1F5F9", "mutedColor" to "#94A3B8", "accentColor" to "#22D3EE", "focusColor" to "#FFD60A"),
+        "ocean" to mapOf("bgColor" to "#042F3A", "bg2Color" to "#0E7490", "textColor" to "#ECFEFF", "mutedColor" to "#A5F3FC", "accentColor" to "#FDE68A", "focusColor" to "#FFFFFF"),
+        "graphite" to mapOf("bgColor" to "#111111", "bg2Color" to "#262626", "textColor" to "#FAFAFA", "mutedColor" to "#A3A3A3", "accentColor" to "#A78BFA", "focusColor" to "#FFD60A"),
+        "light" to mapOf("bgColor" to "#F8FAFC", "bg2Color" to "#E2E8F0", "textColor" to "#0F172A", "mutedColor" to "#475569", "accentColor" to "#0E7490", "focusColor" to "#EA580C"),
     )
 }
 

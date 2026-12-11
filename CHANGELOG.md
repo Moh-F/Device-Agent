@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+- Clear focus for the TV remote: the button, row or dialog option the D-pad is on now gets a thick bright ring (yellow by default), a tinted fill and a small zoom. Before, Material buttons showed almost no focus, so it was hard to see where you were.
+- Covers every button: main screen, remote help, settings rows, update dialog (focus now starts on "Update"), consent dialog, message and log dialogs, settings button.
+- New color setting `focusColor` ("Selection ring", Appearance → Colors), set by each preset (light theme uses orange).
+- The tiny ‹ › arrows and the address text no longer take remote focus (they stay tappable on touch screens), so focus never lands on something invisible.
+
 ## 0.8.0
 - Remote help over the internet for ANY device (home or far away), without Tailscale or open ports. "Get remote help" on the main screen connects the device out to the relay (`relay/`, Cloudflare Workers) and shows a 9-digit support code plus a QR code. The helper opens the relay page, enters the code, and the device asks: allow this time / always allow this person / decline (declined automatically after 2 minutes). Only then the helper gets a private link to the full control page: live view, remote, apps, APK install, settings.
 - The relay replays the helper's requests on the device against the agent's own server; the home-network token never leaves the device and token renewal is blocked through the relay. Allowed helpers are listed on the device and can be removed one by one; "Stop help" ends the session and every link.
