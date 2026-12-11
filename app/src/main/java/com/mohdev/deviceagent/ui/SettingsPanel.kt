@@ -208,8 +208,9 @@ private fun RowShell(modifier: Modifier, onKey: (Key) -> Boolean, onTap: (() -> 
             .onFocusChanged { focused = it.hasFocus }
             .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown) onKey(e.key) else false }
             .then(if (onTap != null) Modifier.clickable { onTap() } else Modifier.focusable())
-            .background(if (focused) Color(0x33FFFFFF) else Color(0x14FFFFFF), RoundedCornerShape(10.dp))
-            .border(if (focused) 2.dp else 0.dp, if (focused) Acc else Color.Transparent, RoundedCornerShape(10.dp))
+            // the row the remote is on: thick ring + tinted fill (setting "focusColor"), never just a faint shade
+            .background(if (focused) focusColor().copy(alpha = 0.20f) else Color(0x14FFFFFF), RoundedCornerShape(10.dp))
+            .border(FocusRingWidth, if (focused) focusColor() else Color.Transparent, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -299,8 +300,8 @@ private fun FieldRow(f: Field, lang: String, modifier: Modifier) {
 @Composable
 private fun Stepper(value: String, step: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", color = Acc, fontSize = 20.sp, modifier = Modifier.clickable { step(-1) }.padding(horizontal = 8.dp))
+        Text("‹", color = Acc, fontSize = 20.sp, modifier = Modifier.tapOnly { step(-1) }.padding(horizontal = 8.dp))
         Text(value, color = Acc, fontSize = 15.sp)
-        Text("›", color = Acc, fontSize = 20.sp, modifier = Modifier.clickable { step(1) }.padding(horizontal = 8.dp))
+        Text("›", color = Acc, fontSize = 20.sp, modifier = Modifier.tapOnly { step(1) }.padding(horizontal = 8.dp))
     }
 }

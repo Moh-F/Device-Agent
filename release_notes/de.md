@@ -1,1 +1,1 @@
-Version 0.8.0: Fernhilfe über das Internet für jedes Gerät überall: „Fernhilfe anfordern“ zeigt einen 9-stelligen Code, die helfende Person gibt ihn auf der Hilfeseite ein, und das Gerät fragt vorher (dieses Mal oder immer für diese Person).
+Version 0.8.1: Mit der Fernbedienung sieht man jetzt sofort, wo man ist: Die gewählte Schaltfläche bekommt einen dicken, hellgelben Rahmen und wird leicht vergrößert, auf allen Seiten und im Update-Dialog. Die Rahmenfarbe lässt sich unter Einstellungen → Darstellung → Farben ändern.

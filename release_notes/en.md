@@ -1,1 +1,1 @@
-Version 0.8.0: remote help over the internet for any device anywhere: "Get remote help" shows a 9-digit code, your helper enters it on the help page, and the device asks you before letting them in (this time or always for this person).
+Version 0.8.1: you can now see where you are with the remote: the selected button or option gets a thick bright yellow ring and a small zoom, on every screen and in the update dialog. The ring color can be changed in Settings → Appearance → Colors.
