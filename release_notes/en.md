@@ -1,1 +1,1 @@
-Version 0.8.1: you can now see where you are with the remote: the selected button or option gets a thick bright yellow ring and a small zoom, on every screen and in the update dialog. The ring color can be changed in Settings → Appearance → Colors.
+Version 0.9.0: per-device licence from the dashboard (like FA IPTV): device number and licence state on the main screen, and "🔑 Licence" in the settings to enter an activation code, move a licence or ask for a longer trial. Nothing changes until the system is switched on in the dashboard.

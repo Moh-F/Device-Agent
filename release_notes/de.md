@@ -1,1 +1,1 @@
-Version 0.8.1: Mit der Fernbedienung sieht man jetzt sofort, wo man ist: Die gewählte Schaltfläche bekommt einen dicken, hellgelben Rahmen und wird leicht vergrößert, auf allen Seiten und im Update-Dialog. Die Rahmenfarbe lässt sich unter Einstellungen → Darstellung → Farben ändern.
+Version 0.9.0: Lizenz pro Gerät über das Dashboard (wie FA IPTV): Gerätenummer und Lizenzstatus auf dem Startbildschirm und „🔑 Lizenz“ in den Einstellungen für Aktivierungscode, Lizenzumzug oder längere Testphase. Nichts ändert sich, bis das System im Dashboard eingeschaltet wird.

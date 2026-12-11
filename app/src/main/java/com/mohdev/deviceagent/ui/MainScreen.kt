@@ -70,6 +70,8 @@ import com.mohdev.deviceagent.R
 import com.mohdev.deviceagent.core.Control
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.LicText
+import com.mohdev.deviceagent.core.License
 import com.mohdev.deviceagent.core.Qr
 import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.ScreenStream
@@ -94,6 +96,7 @@ fun MainScreen() {
             now = System.currentTimeMillis()
             LanServer.refreshUrls()
             Control.enableSelfIfPermitted(auto = true)
+            License.allowed()   // re-reads the stored answer against the clock (trial / licence running out)
             tick++
         }
     }
@@ -152,22 +155,27 @@ fun MainScreen() {
                 StatusRow(Names.remoteControl.get(lang), (if (controlOn) Names.stOn else if (relayOn) Names.stRelay else Names.stOff).get(lang), controlOn || relayOn, acc, fg, muted)
                 StatusRow("ADB", DeviceShell.state.name.lowercase(), DeviceShell.state == DeviceShell.State.OK, acc, fg, muted)
                 StatusRow("Tailscale", if (remote.isNotEmpty()) Names.stOn.get(lang) else Names.stNotFound.get(lang), remote.isNotEmpty(), acc, fg, muted)
+                // licence of this device (core/License.kt): shown once the system is on in the dashboard
+                val licOk = !License.enabled || License.state.allowed
+                if (License.enabled && License.state.st != "off") StatusRow(LicText.title.get(lang), LicText.state(lang), licOk && !License.state.warn, acc, fg, muted)
+                if (!licOk) Text(LicText.needed.get(lang), color = Color(0xFFF59E0B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(16.dp))
                 val first = remember { FocusRequester() }
                 LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!licOk) AgentButton("🔑 " + LicText.title.get(lang), acc, Modifier.focusRequester(first)) { AppState.lic = 1 }
                     if (!controlOn && !relayOn) {
-                        AgentButton(Names.enableControl.get(lang), acc, Modifier.focusRequester(first)) { if (!Control.enableSelfIfPermitted()) Control.openSettings() }
+                        AgentButton(Names.enableControl.get(lang), acc, if (licOk) Modifier.focusRequester(first) else Modifier) { if (!Control.enableSelfIfPermitted()) Control.openSettings() }
                     }
                     if (ScreenStream.state == ScreenStream.State.OFF) {
-                        AgentButton(Names.allowScreen.get(lang), acc, if (controlOn) Modifier.focusRequester(first) else Modifier) { ScreenStream.requestConsent() }
+                        AgentButton(Names.allowScreen.get(lang), acc, if (controlOn && licOk) Modifier.focusRequester(first) else Modifier) { ScreenStream.requestConsent() }
                     }
                     if (Support.state == Support.State.OFF) {
                         AgentButton(HelpNames.ask.get(lang), acc) { Support.start() }
                     }
                     if (remote.isNotEmpty()) {
                         AgentButton(if (useRemote.value) Names.showLocal.get(lang) else Names.showRemote.get(lang), acc,
-                            if (controlOn && ScreenStream.state != ScreenStream.State.OFF) Modifier.focusRequester(first) else Modifier) { useRemote.value = !useRemote.value }
+                            if (controlOn && licOk && ScreenStream.state != ScreenStream.State.OFF) Modifier.focusRequester(first) else Modifier) { useRemote.value = !useRemote.value }
                     }
                 }
                 Spacer(Modifier.height(10.dp))

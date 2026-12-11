@@ -29,5 +29,6 @@ class App : Application() {
         Provision.init(this)
         Notice.init(this)
         Support.init(this)
+        runCatching { com.mohdev.deviceagent.core.License.init(this) }.onFailure { AppLog.e("init", "licence", it) }
     }
 }

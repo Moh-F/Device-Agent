@@ -57,6 +57,7 @@ import com.mohdev.deviceagent.core.FText
 import com.mohdev.deviceagent.core.Field
 import com.mohdev.deviceagent.core.Gateway
 import com.mohdev.deviceagent.core.LanServer
+import com.mohdev.deviceagent.core.LicText
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.Schema
@@ -72,6 +73,9 @@ private sealed class Item {
     class Action(val label: Tri, val run: () -> Unit) : Item()
     class Open(val icon: String, val title: String, val hint: String, val index: Int) : Item()
 }
+
+/** index of the licence tile: opens the licence dialog, not a section */
+private const val LIC = 1000
 
 private val PanelBg = Color(0xF20B1220)
 private val Fg = Color(0xFFF1F5F2)
@@ -109,6 +113,7 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                     add(Item.Open(sec.icon, sec.title.get(lang), sec.groups.joinToString(" · ") { it.get(lang) }, i))
                 }
                 add(Item.Open("🧰", tools.get(lang), toolsHint.get(lang), n))
+                add(Item.Open("🔑", LicText.title.get(lang), LicText.state(lang), LIC))
                 add(Item.Action(Names.close) { AppState.settingsOpen = false })
             }
             section < n -> {
@@ -178,7 +183,7 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                     is Item.Header -> Text(item.text, color = Acc, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
                     is Item.Info -> Text(item.text, color = Mut, fontSize = 13.sp)
                     is Item.Action -> ActionRow(item.label.get(lang), m, item.run)
-                    is Item.Open -> OpenRow(item, m) { section = item.index; status = "" }
+                    is Item.Open -> OpenRow(item, m) { if (item.index == LIC) AppState.lic = 1 else { section = item.index; status = "" } }
                     is Item.FieldItem -> FieldRow(item.f, lang, m)
                 }
             }

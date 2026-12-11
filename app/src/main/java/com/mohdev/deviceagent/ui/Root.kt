@@ -170,6 +170,7 @@ fun AppContent() {
     }
     AppState.update?.let { UpdateDialog(it) }
     HelpConsentDialog()
+    LicenseDialogs()
     if (AppState.showLog) LogDialog()
     Stats.message?.let { m ->
         val name = ctx.getString(R.string.app_name)

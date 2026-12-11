@@ -30,6 +30,8 @@ android {
         // shared dashboard of all apps (statistics, error reports, remote control); empty DASH_URL = off
         buildConfigField("String", "DASH_URL", "\"${providers.gradleProperty("DASH_URL").orNull ?: ""}\"")
         buildConfigField("String", "DASH_APP", "\"${prop("GITHUB_REPO").lowercase()}\"")
+        // Ed25519 public key of the licence server (raw, base64; core/License.kt). Empty = licences are not checked.
+        buildConfigField("String", "LIC_PUB", "\"${providers.gradleProperty("LIC_PUB").orNull ?: ""}\"")
     }
 
     val storePath = signValue("storeFile", "KEYSTORE_PATH")
@@ -84,6 +86,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3")   // QR code of the control link
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80")   // Ed25519 licence check (lightweight API, no JCA provider)
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
