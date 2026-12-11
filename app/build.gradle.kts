@@ -85,7 +85,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.biometric:biometric:1.1.0")   // fingerprint / face unlock of the app on phones
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.google.zxing:core:3.5.3")   // QR code of the control link
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")   // Ed25519 licence check (lightweight API, no JCA provider)
 
