@@ -89,5 +89,5 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")   // Ed25519 licence check (lightweight API, no JCA provider)
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
