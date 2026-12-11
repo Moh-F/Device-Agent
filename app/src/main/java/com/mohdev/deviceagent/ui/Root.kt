@@ -163,7 +163,7 @@ fun AppContent() {
         if (AppState.settingsOpen && narrow) SettingsPanel(Modifier.fillMaxSize())
         // Visible menu button: phones, tablets and laptops have no remote with a menu key
         // on phones it sits in a reserved top bar of the main screen (MainScreen leaves room), never over the title
-        if (!AppState.settingsOpen) MenuButton(Modifier.align(Alignment.TopEnd).padding(if (narrow) 8.dp else 12.dp)) { AppState.settingsOpen = true }
+        if (!AppState.settingsOpen) MenuButton(Modifier.align(Alignment.TopEnd).padding(if (narrow) 8.dp else 12.dp)) { guarded { AppState.settingsOpen = true } }
         if (Settings.bool("showRibbon") || BuildConfig.DEBUG) {
             VersionRibbon("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.align(Alignment.BottomEnd))
         }
@@ -172,6 +172,7 @@ fun AppContent() {
     HelpConsentDialog()
     LicenseDialogs()
     if (AppState.showLog) LogDialog()
+    PinDialog()   // last: above the consent / licence dialogs that can ask for it
     Stats.message?.let { m ->
         val name = ctx.getString(R.string.app_name)
         AlertDialog(

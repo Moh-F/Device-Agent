@@ -14,6 +14,8 @@ h1{font-size:19px;margin:6px 0;flex:1 1 auto}
 nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px;padding-bottom:4px}
 nav button{background:var(--card);color:var(--fg);white-space:nowrap}nav button.on{background:var(--acc);color:var(--onacc)}
 h1.sec{font-size:19px;color:var(--fg,#f1f5f9);margin:28px 0 4px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.25)}
+.banner{padding:10px 14px;background:#7C2D12;color:#FFF7ED;font-size:14px}.banner.info{background:#164E63;color:#ECFEFF}.banner button{margin-inline-start:10px}
+.sec input{min-width:180px}.srow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--card2)}.srow span{flex:1;min-width:200px}
 h2{font-size:14px;color:var(--acc);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.05em}
 .row{background:var(--card);border-radius:12px;padding:10px 14px;margin:6px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .row label,.row .k{flex:1 1 180px;word-break:break-all}.row .v{color:var(--mut);text-align:end;font-variant-numeric:tabular-nums;word-break:break-all}
@@ -128,6 +130,7 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
 <section data-tab="agent">
  <div class="bar"><button class="sec" id="ctlEnable" data-t="enableControl"></button><button class="sec" id="adbTest" data-t="testAdb"></button><button class="sec" id="adbReset" data-t="resetKey"></button><button class="danger" id="rotate" data-t="renewToken"></button></div>
  <div id="form"></div>
+ <h2 data-t="security"></h2><div id="sec" class="sec"></div>
  <h2 data-t="access"></h2><div id="access" class="mut"></div>
  <h2 data-t="log"></h2><div class="bar"><a class="btn" id="dl" data-t="download"></a><button class="sec" id="clr" data-t="clearView"></button></div>
  <div id="log"></div>
@@ -174,15 +177,31 @@ done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmO
  tvOff:['الشاشة لا ترد (مطفأة أو خارج الشبكة).','The TV does not answer (off or not on the network).','Der TV antwortet nicht (aus oder nicht im Netz).'],
  tvAllow:['أول مرة: اضغط «سماح» على شاشة سامسونغ عندما تسأل عن Device Agent.','First time: press "Allow" on the Samsung TV when it asks about Device Agent.','Beim ersten Mal: am Samsung-TV „Zulassen“ für Device Agent drücken.'],
  tvHint:['الأزرار تُرسل كأنها من ريموت سامسونغ. مع تفعيل Anynet+ (HDMI-CEC) في إعدادات الشاشة، تصل الأسهم و OK والرجوع والتشغيل أيضاً إلى الجهاز الظاهر على مدخل HDMI. لوحة المفاتيح: الأسهم، Enter، Esc. لا يمكن عرض صورة شاشة سامسونغ (لا تسمح سامسونغ بذلك).','Buttons act like the Samsung remote. With Anynet+ (HDMI-CEC) on, arrows, OK, back and play also reach the device on the active HDMI input. Keyboard: arrows, Enter, Esc. No picture of the Samsung screen (Samsung does not allow it).','Tasten wirken wie die Samsung-Fernbedienung. Mit Anynet+ (HDMI-CEC) erreichen Pfeile, OK, Zurück und Play auch das Gerät am aktiven HDMI-Eingang. Tastatur: Pfeile, Enter, Esc. Kein Bild vom Samsung-Bildschirm (von Samsung nicht erlaubt).'],screenSt:['البث','Screen','Bild'],drm:['ملاحظة: التطبيقات المحمية (نتفليكس وغيرها) تظهر سوداء في البث، وهذا قيد من النظام.','Note: protected apps (Netflix etc.) show black in the stream; that is a system limit.','Hinweis: geschützte Apps (Netflix usw.) erscheinen schwarz.']
+,
+ security:['الحماية','Security','Sicherheit'],passOn:['لوحة التحكم محمية بكلمة سر. الرابط وحده لا يكفي للدخول.','The control page is protected by a password. The link alone no longer opens it.','Die Steuerseite ist mit einem Passwort geschützt. Der Link allein öffnet sie nicht mehr.'],
+ passOff:['لا توجد كلمة سر: من يحصل على الرابط يتحكم بالجهاز كاملاً. عيّن كلمة سر الآن.','No password: whoever gets the link has full control. Set a password now.','Kein Passwort: wer den Link hat, hat volle Kontrolle. Jetzt ein Passwort festlegen.'],
+ curPass:['كلمة السر الحالية','Current password','Aktuelles Passwort'],newPass:['كلمة سر جديدة (8 أحرف على الأقل)','New password (at least 8 characters)','Neues Passwort (mind. 8 Zeichen)'],newPass2:['أعد كتابتها','Repeat it','Wiederholen'],
+ setPass:['حفظ كلمة السر','Save password','Passwort speichern'],removePass:['إزالة كلمة السر','Remove password','Passwort entfernen'],mismatch:['الكلمتان غير متطابقتين','The two do not match','Die beiden stimmen nicht überein'],
+ current:['كلمة السر الحالية خاطئة','Current password is wrong','Aktuelles Passwort ist falsch'],weak:['كلمة السر قصيرة (8 أحرف على الأقل)','Password too short (at least 8 characters)','Passwort zu kurz (mind. 8 Zeichen)'],
+ pinOn:['التطبيق على الجهاز مقفل برمز PIN.','The app on the device is locked with a PIN.','Die App auf dem Gerät ist mit einer PIN gesperrt.'],pinOff:['لا يوجد رمز PIN للتطبيق على الجهاز (يُعيَّن من إعدادات الجهاز ← الحماية).','No app PIN on the device (set it in the device settings → Security).','Keine App-PIN auf dem Gerät (in den Geräte-Einstellungen → Sicherheit festlegen).'],
+ removePin:['إزالة رمز الجهاز (نسيته)','Remove the device PIN (forgotten)','Geräte-PIN entfernen (vergessen)'],browsers:['المتصفحات المسجّلة','Signed-in browsers','Angemeldete Browser'],thisOne:['هذا المتصفح','this browser','dieser Browser'],
+ logout:['خروج','Sign out','Abmelden'],logoutAll:['خروج كل المتصفحات','Sign out all browsers','Alle Browser abmelden'],trusted:['مسموح لهم دائماً (مساعدة عن بعد)','Always allowed (remote help)','Immer erlaubt (Fernhilfe)'],
+ until:['حتى','until','bis'],remove:['إزالة','Remove','Entfernen'],none:['لا أحد','nobody','niemand'],
+ lvl_view:['مساعدة عن بعد: مشاهدة فقط. لا يمكنك التحكم أو تغيير شيء.','Remote help: view only. You cannot control or change anything.','Fernhilfe: nur ansehen. Steuern oder Ändern ist nicht möglich.'],
+ lvl_control:['مساعدة عن بعد: مشاهدة وتحكم (بدون تثبيت أو حذف تطبيقات).','Remote help: view and control (no installing or removing apps).','Fernhilfe: ansehen und steuern (keine Apps installieren/entfernen).'],
+ lvl_apps:['مساعدة عن بعد: تحكم وتطبيقات.','Remote help: control and apps.','Fernhilfe: steuern und Apps.'],
+ secHelper:['الحماية يديرها صاحب الجهاز فقط.','Security is managed by the device owner only.','Sicherheit verwaltet nur der Gerätebesitzer.'],
+ setNow:['تعيين كلمة سر','Set a password','Passwort festlegen'],
+ view:['مشاهدة فقط','View only','Nur ansehen'],apps2:['تحكم وتطبيقات','Control and apps','Steuern und Apps']
 };
 const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 const $=id=>document.getElementById(id);
 const q=p=>B+p+(T?(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T):'');
-async function api(p,opt){const r=await fetch(q(p),opt);const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
+async function api(p,opt){const r=await fetch(q(p),opt);if(r.status===401){location.reload();throw new Error('login')}const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
 const post=(p,o)=>api(p,{method:'POST',body:JSON.stringify(o)});
 function st(m,bad){$('st').textContent=m;$('st').style.color=bad?'var(--bad)':''}
-async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&(r.via==='confirm-on-device'||r.via==='installer')?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+e.message,true)}}
+async function act(fn){try{const r=await fn();st('✓ '+t('done')+(r&&r.output?' — '+r.output:'')+(r&&(r.via==='confirm-on-device'||r.via==='installer')?' — '+t('confirmOnDevice'):''));return r}catch(e){st('✗ '+t('fail')+': '+(I[e.message]?t(e.message):e.message),true)}}
 const fmtB=n=>n>1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
 
 // tabs
@@ -359,13 +378,45 @@ document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=async()=>{const a
  act(()=>post('/api/quick',{action:a}))});
 async function loadAccess(){try{const a=await api('/api/access');const el=$('access');el.innerHTML='';
  for(const x of a.slice(0,30)){const d=document.createElement('div');d.textContent=new Date(x.time).toLocaleString()+' · '+x.ip+' · '+x.what;el.appendChild(d)}}catch(_){}}
-async function loadAgent(){loadAccess();window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
+// security: password of this page, signed-in browsers, device PIN, trusted helpers (owner only)
+let ME={};
+async function loadMe(){try{ME=await api('/api/me')}catch(_){ME={};return}
+ if(ME.passSet&&T&&ME.auth==='session')history.replaceState(null,'',location.pathname);   // the token does not stay in the address
+ const b=document.createElement('div');
+ if(ME.level&&ME.level!=='owner'){b.className='banner info';b.textContent=t('lvl_'+ME.level);document.body.prepend(b)}
+ else if(!ME.passSet){b.className='banner';b.textContent=t('passOff');const g=document.createElement('button');g.className='sec';g.textContent=t('setNow');g.onclick=()=>{show('agent');setTimeout(()=>$('sec').scrollIntoView(),300)};b.appendChild(g);document.body.prepend(b)}}
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function pw(ph){const i=el('input');i.type='password';i.placeholder=ph;i.autocomplete='new-password';return i}
+const secPost=o=>post('/api/security',o);
+async function loadSec(){const box=$('sec');box.innerHTML='';if(ME.level&&ME.level!=='owner'){box.textContent=t('secHelper');return}
+ let s;try{s=await api('/api/security')}catch(e){box.textContent=e.message;return}
+ box.appendChild(el('p',s.passSet?t('passOn'):t('passOff'),s.passSet?'':'mut'));
+ const f=el('div',null,'bar');const cur=pw(t('curPass'));cur.autocomplete='current-password';const n1=pw(t('newPass')),n2=pw(t('newPass2'));
+ if(s.passSet)f.appendChild(cur);f.appendChild(n1);f.appendChild(n2);
+ const save=el('button',t('setPass'));save.onclick=async()=>{if(n1.value!==n2.value){st('✗ '+t('mismatch'),true);return}
+  const r=await act(()=>secPost({action:'password',current:cur.value,new:n1.value}));
+  if(r&&r.ok){try{await fetch(q('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:n1.value})})}catch(_){}loadMe();loadSec()}};
+ f.appendChild(save);
+ if(s.passSet){const rm=el('button',t('removePass'),'danger');rm.onclick=async()=>{if(confirm(t('sure'))){const r=await act(()=>secPost({action:'clearPassword',current:cur.value}));if(r&&r.ok)location.reload()}};f.appendChild(rm)}
+ box.appendChild(f);
+ const pin=el('div',null,'srow');pin.appendChild(el('span',s.pinSet?t('pinOn'):t('pinOff')));
+ if(s.pinSet){const b=el('button',t('removePin'),'sec');b.onclick=async()=>{if(confirm(t('sure'))){await act(()=>secPost({action:'clearPin',current:cur.value}));loadSec()}};pin.appendChild(b)}
+ box.appendChild(pin);
+ if(s.passSet){box.appendChild(el('h3',t('browsers')));
+  for(const x of s.sessions){const r=el('div',null,'srow');r.appendChild(el('span',(x.current?'★ '+t('thisOne')+' · ':'')+(x.ua||'?').replace(/\(.*?\)/g,'').slice(0,60)+' · '+x.ip+' · '+new Date(x.seen).toLocaleString()));
+   const b=el('button',t('logout'),'sec');b.onclick=async()=>{await act(()=>secPost({action:'logout',id:x.id}));x.current?location.reload():loadSec()};r.appendChild(b);box.appendChild(r)}
+  const all=el('button',t('logoutAll'),'danger');all.onclick=async()=>{if(confirm(t('sure'))){await act(()=>secPost({action:'logoutAll'}));location.reload()}};box.appendChild(el('div',null,'bar')).appendChild(all)}
+ box.appendChild(el('h3',t('trusted')));
+ if(!s.trusted.length)box.appendChild(el('div',t('none'),'mut'));
+ for(const x of s.trusted){const r=el('div',null,'srow');r.appendChild(el('span',x.name+' · '+t(x.level==='apps'?'apps2':x.level==='view'?'view':'control')+' · '+t('until')+' '+new Date(x.until).toLocaleDateString()));
+  const b=el('button',t('remove'),'sec');b.onclick=async()=>{await act(()=>secPost({action:'untrust',hid:x.hid}));loadSec()};r.appendChild(b);box.appendChild(r)}}
+async function loadAgent(){loadAccess();loadSec();window._schema=await api('/api/schema');vals=await api('/api/settings');render(window._schema);new EventSource(q('/stream')).onmessage=e=>addLog(e.data)}
 $('adbTest').onclick=()=>act(()=>post('/api/adb',{action:'test'})).then(loadInfo);
 $('ctlEnable').onclick=()=>act(()=>post('/api/control',{action:'enable'})).then(loadInfo);
 $('adbReset').onclick=()=>{if(confirm(t('sure')))act(()=>post('/api/adb',{action:'reset-key'}))};
 $('rotate').onclick=async()=>{if(!confirm(t('sure')))return;const r=await act(()=>post('/api/token',{}));if(r&&r.token){alert(t('newTokenMsg'));location.href=B+'/?token='+r.token}};
 
 
-(async()=>{try{badges(await api('/api/info'))}catch(e){}})();
+(async()=>{await loadMe();try{badges(await api('/api/info'))}catch(e){}})();
 show('live');
 </script></body></html>

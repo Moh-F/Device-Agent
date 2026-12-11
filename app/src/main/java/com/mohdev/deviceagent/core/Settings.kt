@@ -30,12 +30,17 @@ object Schema {
     private val gLang = Tri("اللغة", "Language", "Sprache")
     private val gUpdates = Tri("التحديثات", "Updates", "Updates")
     private val gPrivacy = Tri("الخصوصية", "Privacy", "Datenschutz")
+    // security section: SettingsPanel adds the PIN / password / helper actions under these headers
+    val gLock = Tri("قفل التطبيق على هذا الجهاز", "App lock on this device", "App-Sperre auf diesem Gerät")
+    val gPanel = Tri("كلمة سر لوحة التحكم", "Control page password", "Passwort der Steuerseite")
+    val gHelpers = Tri("المساعدون عن بعد", "Remote helpers", "Fernhelfer")
 
     /** Main sections of the settings menu, each with its sub-groups (TV panel and phone page). */
     class Section(val id: String, val icon: String, val title: Tri, val groups: List<Tri>)
 
     val sections = listOf(
         Section("control", "🎮", Tri("التحكم والوصول", "Control & access", "Steuerung & Zugriff"), listOf(gAccess, gStream, gStart, gExpert)),
+        Section("security", "🔒", Tri("الحماية", "Security", "Sicherheit"), listOf(gLock, gPanel, gHelpers)),
         Section("look", "🎨", Tri("المظهر", "Appearance", "Darstellung"), listOf(gColors, gText, gLayout)),
         Section("system", "⚙", Tri("النظام", "System", "System"), listOf(gLang, gUpdates, gPrivacy)),
     )
@@ -61,6 +66,16 @@ object Schema {
         FBool("autoStart", gStart, Tri("تشغيل الوكيل تلقائياً بعد إعادة التشغيل والتحديث", "Start the agent after reboot and update", "Agent nach Neustart und Update starten"), true),
         FText("relayUrl", gExpert, Tri("خادم المساعدة عن بعد", "Remote help server", "Fernhilfe-Server"), "https://device-agent-relay.moh-online83.workers.dev"),
         FBool("allowShell", gExpert, Tri("السماح بأوامر Shell حرّة", "Allow free shell commands", "Freie Shell-Befehle erlauben"), false),
+
+        // Security (secrets themselves are not settings: see core/Security.kt)
+        FInt("lockMinutes", gLock, Tri("يبقى التطبيق مفتوحاً بعد الرمز", "App stays open after the PIN", "App bleibt nach der PIN offen"), 5, 1, 60, 1, " min"),
+        FBool("useBiometric", gLock, Tri("فتح بالبصمة أو الوجه (الجوال)", "Unlock with fingerprint or face (phones)", "Mit Fingerabdruck oder Gesicht entsperren (Handys)"), true),
+        FBool("loginNotify", gPanel, Tri("رسالة على الشاشة عند كل دخول جديد للوحة", "On-screen message for every new control-page login", "Bildschirmmeldung bei jeder neuen Anmeldung"), true),
+        FChoice("helperLevel", gHelpers, Tri("الصلاحية المقترحة عند الموافقة", "Suggested permission when allowing", "Vorgeschlagene Berechtigung beim Erlauben"), "control",
+            listOf("view" to Tri("مشاهدة فقط", "View only", "Nur ansehen"), "control" to Tri("مشاهدة وتحكم", "View and control", "Ansehen und steuern"),
+                "apps" to Tri("تحكم وتطبيقات", "Control and apps", "Steuern und Apps"))),
+        FInt("trustDays", gHelpers, Tri("مدة «السماح دائماً»", "\"Always allow\" lasts", "„Immer erlauben“ gilt"), 30, 1, 365, 1, " d"),
+        FBool("shareBadge", gHelpers, Tri("علامة «الشاشة مشاركة» أثناء المشاهدة", "\"Screen shared\" badge while watched", "Hinweis „Bildschirm geteilt“ beim Zusehen"), true),
 
         // Appearance
         FChoice("preset", gColors, Tri("نمط جاهز (يغيّر الألوان)", "Preset (sets the colors)", "Vorlage (setzt Farben)"), "midnight", presets),
@@ -161,6 +176,7 @@ object Settings {
             "preset" -> Schema.presetColors[v]?.forEach { (k, c) -> set(k, c) }
             "language" -> if (!fromSystem) applyLocale()
             "gateway" -> Gateway.sync()
+            "shareBadge" -> Security.updateBadge()
         }
         return true
     }

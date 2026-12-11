@@ -28,6 +28,8 @@ class App : Application() {
         SamsungTv.init(this)
         Provision.init(this)
         Notice.init(this)
+        com.mohdev.deviceagent.core.Access.init(filesDir)
+        com.mohdev.deviceagent.core.Security.init(this)
         Support.init(this)
         runCatching { com.mohdev.deviceagent.core.License.init(this) }.onFailure { AppLog.e("init", "licence", it) }
     }

@@ -66,6 +66,39 @@ object Notice {
         main.postDelayed({ if (shown === v) hide() }, secs * 1000L)
     }
 
+    private var badgeView: TextView? = null
+
+    /**
+     * Small badge that stays in the top corner while the screen is watched ([text] = null removes it). Needs the
+     * overlay grant; without it the agent's own notification is the only sign (Android also shows its cast icon).
+     */
+    fun badge(text: String?) {
+        if (!::app.isInitialized) return
+        main.post {
+            val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            if (text == null) { badgeView?.let { runCatching { wm.removeView(it) } }; badgeView = null; return@post }
+            badgeView?.let { it.text = text; return@post }
+            if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(app)) return@post
+            val d = app.resources.displayMetrics.density
+            val v = TextView(app).apply {
+                this.text = text
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                background = GradientDrawable().apply { setColor(0xDDB91C1C.toInt()); cornerRadius = 12 * d }
+                textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            }
+            @Suppress("DEPRECATION")
+            val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.TOP or Gravity.START; x = (16 * d).toInt(); y = (16 * d).toInt() }
+            runCatching { wm.addView(v, lp); badgeView = v }.onFailure { AppLog.w("notice", "badge failed: $it") }
+        }
+    }
+
     private fun hide() {
         val v = shown ?: return
         shown = null

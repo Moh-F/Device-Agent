@@ -39,7 +39,7 @@ object Support {
     enum class State { OFF, CONNECTING, ONLINE, ERROR }
     enum class Answer { ONCE, ALWAYS, DENY }
     class Request(val id: Long, val hid: String, val name: String, val from: String, val at: Long = System.currentTimeMillis())
-    class Helper(val sid: String, val hid: String, val name: String)
+    class Helper(val sid: String, val hid: String, val name: String, val level: SecRules.Level = SecRules.Level.CONTROL)
 
     var state by mutableStateOf(State.OFF); private set
     var code by mutableStateOf(""); private set
@@ -67,7 +67,10 @@ object Support {
             key = p.getString("key", "") ?: ""
             runCatching {
                 val a = JSONArray(p.getString("helpers", "[]"))
-                for (i in 0 until a.length()) a.getJSONObject(i).let { helpers.add(Helper(it.getString("sid"), it.optString("hid"), it.optString("name"))) }
+                for (i in 0 until a.length()) a.getJSONObject(i).let {
+                    // 0.8.x saved no level: those helpers had full access then
+                    helpers.add(Helper(it.getString("sid"), it.optString("hid"), it.optString("name"), SecRules.Level.of(it.optString("level", "apps"))))
+                }
             }
         }
     }
@@ -111,8 +114,15 @@ object Support {
         state = State.OFF
     }
 
-    fun answer(r: Request, a: Answer) {
+    /** Level the owner chose per request id, used when the relay confirms the link ("granted"). */
+    private val grantLevel = ConcurrentHashMap<Long, SecRules.Level>()
+
+    fun answer(r: Request, a: Answer, level: SecRules.Level = SecRules.Level.of(Settings.str("helperLevel"))) {
         pending.removeAll { it.id == r.id }
+        if (a != Answer.DENY) {
+            grantLevel[r.id] = level
+            Access.sec("relay: ${r.name}", if (a == Answer.ALWAYS) "helper always allowed (${level.id}, ${Settings.int("trustDays")} d)" else "helper allowed once (${level.id})")
+        } else Access.sec("relay: ${r.name}", "helper declined")
         val c = conn ?: return
         pool.execute {
             if (a == Answer.DENY) {
@@ -120,7 +130,7 @@ object Support {
                 AppLog.i(TAG, "helper refused")
                 return@execute
             }
-            if (a == Answer.ALWAYS && r.hid.isNotEmpty()) trust(r.hid, r.name)
+            if (a == Answer.ALWAYS && r.hid.isNotEmpty()) trust(r.hid, r.name, level)
             c.send(JSONObject().put("t", "allow").put("id", r.id))
         }
     }
@@ -129,18 +139,48 @@ object Support {
         helpers.removeAll { it.sid == h.sid }
         saveHelpers()
         untrust(h.hid)
+        Access.sec("relay: ${h.name}", "helper removed")
         pool.execute { conn?.send(JSONObject().put("t", "revoke").put("sid", h.sid)) }
     }
 
-    fun trustedCount(): Int = prefs().getStringSet("trusted", emptySet())!!.size
+    /** People with "always allow" that did not run out yet (expired ones are dropped here). */
+    fun trustedList(): List<SecRules.Trusted> {
+        if (!::app.isInitialized) return emptyList()
+        val now = System.currentTimeMillis()
+        val raw = prefs().getStringSet("trusted", emptySet())!!
+        val all = raw.mapNotNull { SecRules.parseTrusted(it, now, Settings.int("trustDays")) }
+        val live = all.filter { it.until > now }
+        val enc = live.map { it.encode() }.toSet()
+        if (enc != raw) prefs().edit().putStringSet("trusted", enc).apply()   // drops expired, dates old 0.8.x entries
+        return live
+    }
 
-    fun forgetTrusted() { prefs().edit().remove("trusted").apply() }
+    fun trustedCount(): Int = trustedList().size
 
-    private fun trusted(hid: String): Boolean = hid.isNotEmpty() && prefs().getStringSet("trusted", emptySet())!!.any { it.substringBefore('\t') == hid }
+    fun trustedJson(): JSONArray = JSONArray().also { a ->
+        trustedList().forEach { a.put(JSONObject().put("hid", it.hid.take(8)).put("name", it.name).put("level", it.level.id).put("until", it.until)) }
+    }
 
-    private fun trust(hid: String, name: String) {
+    fun forgetTrusted(by: String = "device") {
+        prefs().edit().remove("trusted").apply()
+        Access.sec(by, "all trusted helpers forgotten")
+    }
+
+    /** Removes a trusted person by the short id the panel shows, and ends their link. */
+    fun untrustHid(short: String, by: String) {
+        if (short.length < 8) return
+        trustedList().filter { it.hid.startsWith(short) }.forEach { t ->
+            untrust(t.hid)
+            helpers.filter { it.hid == t.hid }.forEach { h -> main.post { revoke(h) } }
+            Access.sec(by, "trusted helper removed: ${t.name}")
+        }
+    }
+
+    private fun trustedEntry(hid: String): SecRules.Trusted? = if (hid.isEmpty()) null else trustedList().firstOrNull { it.hid == hid }
+
+    private fun trust(hid: String, name: String, level: SecRules.Level) {
         val s = prefs().getStringSet("trusted", emptySet())!!.filterNot { it.substringBefore('\t') == hid }.toMutableSet()
-        s.add("$hid\t$name")
+        s.add(SecRules.Trusted(hid, name.replace('\t', ' '), level, System.currentTimeMillis() + Settings.int("trustDays") * 86_400_000L).encode())
         prefs().edit().putStringSet("trusted", s).apply()
     }
 
@@ -152,7 +192,7 @@ object Support {
     private fun saveHelpers() {
         if (!Settings.bool("supportAlways")) return
         val a = JSONArray()
-        helpers.forEach { a.put(JSONObject().put("sid", it.sid).put("hid", it.hid).put("name", it.name)) }
+        helpers.forEach { a.put(JSONObject().put("sid", it.sid).put("hid", it.hid).put("name", it.name).put("level", it.level.id)) }
         prefs().edit().putString("helpers", a.toString()).apply()
     }
 
@@ -215,14 +255,18 @@ object Support {
         when (m.optString("t")) {
             "join" -> {
                 val r = Request(m.optLong("id"), m.optString("hid"), m.optString("name").ifBlank { "?" }, m.optString("from"))
-                if (trusted(r.hid)) {
+                val t = trustedEntry(r.hid)
+                if (t != null) {
                     AppLog.i(TAG, "trusted helper let in")
+                    grantLevel[r.id] = t.level
+                    Access.sec("relay: ${r.name}", "trusted helper let in (${t.level.id})")
                     conn?.send(JSONObject().put("t", "allow").put("id", r.id))
                 } else ask(r)
             }
             "left" -> { val id = m.optLong("id"); ui { pending.removeAll { it.id == id } } }
             "granted" -> {
-                val h = Helper(m.optString("sid"), m.optString("hid"), m.optString("name").ifBlank { "?" })
+                val lv = grantLevel.remove(m.optLong("id")) ?: trustedEntry(m.optString("hid"))?.level ?: SecRules.Level.VIEW
+                val h = Helper(m.optString("sid"), m.optString("hid"), m.optString("name").ifBlank { "?" }, lv)
                 ui { helpers.removeAll { it.hid.isNotEmpty() && it.hid == h.hid }; helpers.add(h); saveHelpers() }
                 Access.add("relay: ${h.name}", "remote help allowed")
                 Notice.show(Tri("${h.name} متصل الآن للمساعدة", "${h.name} is now connected to help", "${h.name} ist jetzt zur Hilfe verbunden").get(Settings.lang()), 8)
@@ -286,6 +330,8 @@ object Support {
     private fun closeChannels() { chans.values.forEach { it.close() }; chans.clear() }
 
     private fun nameOf(sid: String): String = helpers.firstOrNull { it.sid == sid }?.name ?: "?"
+    /** Unknown link (e.g. after a restart without "always available") = view only. */
+    private fun levelOf(sid: String): SecRules.Level = helpers.firstOrNull { it.sid == sid }?.level ?: SecRules.Level.VIEW
 
     private fun http(m: JSONObject) {
         val ch = m.optInt("ch")
@@ -310,6 +356,7 @@ object Support {
                 hc.readTimeout = 0
                 hc.setRequestProperty("X-Token", LanServer.localToken())
                 hc.setRequestProperty("X-Helper", java.net.URLEncoder.encode(nameOf(m.optString("sid")), "UTF-8"))
+                hc.setRequestProperty("X-Helper-Level", levelOf(m.optString("sid")).id)
                 m.optString("ct").takeIf { it.isNotEmpty() }?.let { hc.setRequestProperty("Content-Type", it) }
                 if (method == "POST" || method == "PUT") {
                     hc.doOutput = true
@@ -368,10 +415,10 @@ object Support {
                 sock.tcpNoDelay = true
                 val input = java.io.BufferedInputStream(sock.getInputStream())
                 Ws.clientHandshake(sock.getOutputStream(), input, "127.0.0.1:${LanServer.PORT}",
-                    p + (if (p.contains('?')) "&" else "?") + "token=" + LanServer.localToken())
+                    p + (if (p.contains('?')) "&" else "?") + "token=" + LanServer.localToken() +
+                        "&helper=" + java.net.URLEncoder.encode(nameOf(m.optString("sid")), "UTF-8") + "&level=" + levelOf(m.optString("sid")).id)
                 val c = WsChan(sock)
                 chans[ch] = c
-                Access.add("relay: ${nameOf(m.optString("sid"))}", "live view")
                 while (true) {
                     val f = Ws.read(input, 8 shl 20) ?: break
                     when (f.opcode) {

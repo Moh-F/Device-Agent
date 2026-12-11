@@ -12,4 +12,6 @@ object AppState {
     var showLog by mutableStateOf(false)
     /** licence dialog: 0 = none, 1 = state and actions, 2 = activation code, 3 = licence key (LicenseUi.kt) */
     var lic by mutableStateOf(0)
+    /** PIN pad request (ui/LockUi.kt): unlock before a protected step, or set a new PIN. */
+    var pinAsk by mutableStateOf<PinAsk?>(null)
 }

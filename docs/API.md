@@ -4,6 +4,26 @@ Base: `http://<device-ip>:8765`. Every request needs the token: `?token=...` or 
 Only private-network and Tailscale (100.64.0.0/10, fd7a::/48) clients are accepted. Responses are JSON (`{"ok":true,...}` / `{"ok":false,"error":"..."}`) unless noted.
 CORS is open (`*`) so a central control page can call it; the token is still required.
 
+## Password and sessions (0.10.0)
+Once the owner sets a password (control page → Agent → Security), the token alone no longer opens anything except
+`POST /api/relay` and `GET /api/license` (device-to-device). Browsers log in and get the cookie `das`
+(HttpOnly, SameSite=Strict); other clients send the session as header `X-Session`.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/api/login` | `{"password"}` | Needs the token (link) or an expired session of the same browser. `200 {ok,session}` + cookie, `401 wrong`, `403 link` (no token), `429 {waitMs}` (5 wrong tries: 30 s, doubling up to 1 h per address) |
+| POST | `/api/logout` | | Ends this session |
+| GET | `/api/me` | | `{auth: token\|session\|helper, level: owner\|view\|control\|apps, passSet, pinSet}` |
+| GET | `/api/security` | | Status, signed-in browsers, trusted helpers (owner only) |
+| POST | `/api/security` | `{"action":"password","current","new"}` / `clearPassword {current}` / `clearPin {current}` / `logout {id}` / `logoutAll` / `untrust {hid}` | Owner only. `current` = current password when one is set |
+
+Without a session: `GET /` shows the login page (401), API calls answer `401 {"error":"login"}`.
+Sessions: password again after 7 days unused or 30 days after the login; forgotten after a year.
+
+Remote helpers (internet relay, `core/Support.kt`) do not log in: the owner allowed them on the device with a level
+(`view` = see and read, `control` = + remote / messages / quick buttons, `apps` = + install / remove apps / Android settings).
+Helpers never reach token, security, settings changes, shell, ADB, setup or relay (403).
+
 | Method | Path | Body / query | Notes |
 |---|---|---|---|
 | GET | `/` | | Browser control page |
