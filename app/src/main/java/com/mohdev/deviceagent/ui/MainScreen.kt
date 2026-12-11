@@ -75,6 +75,7 @@ import com.mohdev.deviceagent.core.License
 import com.mohdev.deviceagent.core.Qr
 import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.ScreenStream
+import com.mohdev.deviceagent.core.Security
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.adaptive
@@ -184,7 +185,16 @@ fun MainScreen() {
         }
 
         val card: @Composable () -> Unit = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // app PIN set and locked: the link (token) is not shown to whoever holds the remote
+            if (Security.locked() && shown.isNotEmpty()) Column(Modifier.widthIn(max = qrSize + 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(qrSize * 0.6f).clip(RoundedCornerShape(16.dp)).background(fg.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                    Text("🔒", fontSize = 64.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(LockNames.hidden.get(lang), color = muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                SmallButton(LockNames.show.get(lang), acc) { guarded {} }
+            } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val qr = remember(shown) { if (shown.isEmpty()) null else Qr.bitmap(shown)?.asImageBitmap() }
                 Box(Modifier.size(qrSize).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
                     if (qr != null) Image(qr, contentDescription = shown, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize().aspectRatio(1f))

@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.mohdev.deviceagent.core.Qr
+import com.mohdev.deviceagent.core.SecRules
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.Tri
@@ -60,9 +64,15 @@ object HelpNames {
     val always = Tri("متاح دائماً", "Always available", "Immer verfügbar")
     val alwaysOn = Tri("متاح دائماً: نفس الرمز بعد إعادة التشغيل", "Always available: same code after restarts", "Immer verfügbar: gleicher Code nach Neustarts")
     val wants = Tri("%s يريد مساعدتك.", "%s wants to help you.", "%s möchte dir helfen.")
-    val wantsDetail = Tri("إذا وافقت يستطيع رؤية الشاشة والتحكم بهذا الجهاز وتثبيت التطبيقات. وافق فقط إذا كنت تعرف هذا الشخص.",
-        "If you allow it, they can see the screen, control this device and install apps. Only allow people you know.",
-        "Wenn du zustimmst, kann die Person den Bildschirm sehen, dieses Gerät steuern und Apps installieren. Nur Personen erlauben, die du kennst.")
+    val wantsDetail = Tri("اختر ماذا يستطيع أن يفعل. وافق فقط إذا كنت تعرف هذا الشخص. ستظهر علامة حمراء طالما يشاهد الشاشة.",
+        "Choose what they may do. Only allow people you know. A red badge shows while they watch the screen.",
+        "Wähle, was die Person darf. Nur Personen erlauben, die du kennst. Ein roter Hinweis erscheint, solange sie zusieht.")
+    val levels = listOf(
+        SecRules.Level.VIEW to Tri("مشاهدة فقط", "View only", "Nur ansehen"),
+        SecRules.Level.CONTROL to Tri("مشاهدة وتحكم", "View and control", "Ansehen und steuern"),
+        SecRules.Level.APPS to Tri("تحكم وتطبيقات", "Control and apps", "Steuern und Apps"),
+    )
+    val alwaysFor = Tri("السماح دائماً لهذا الشخص (%s يوماً)", "Always allow this person (%s days)", "Dieser Person immer erlauben (%s Tage)")
     val allowOnce = Tri("السماح هذه المرة", "Allow this time", "Dieses Mal erlauben")
     val allowAlways = Tri("السماح دائماً لهذا الشخص", "Always allow this person", "Dieser Person immer erlauben")
     val deny = Tri("رفض", "Decline", "Ablehnen")
@@ -101,7 +111,7 @@ fun HelpCard(qrSize: Dp, acc: Color, fg: Color, muted: Color) {
             Text(HelpNames.connected.get(lang), color = fg, fontSize = 14.sp)
             Support.helpers.toList().forEach { h ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(h.name, color = fg, fontSize = 14.sp)
+                    Text(h.name + " · " + (HelpNames.levels.firstOrNull { it.first == h.level }?.second?.get(lang) ?: ""), color = fg, fontSize = 14.sp)
                     TextButton(onClick = { Support.revoke(h) }, modifier = Modifier.focusRing(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                         Text(HelpNames.revoke.get(lang), color = acc, fontSize = 13.sp)
                     }
@@ -115,7 +125,7 @@ fun HelpCard(qrSize: Dp, acc: Color, fg: Color, muted: Color) {
                 Text(HelpNames.stop.get(lang), color = acc, fontSize = 13.sp)
             }
             if (!Settings.bool("supportAlways")) {
-                OutlinedButton(onClick = { Settings.set("supportAlways", "true"); Support.stop(end = false); Support.start() }, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp),
+                OutlinedButton(onClick = { guarded { Settings.set("supportAlways", "true"); Support.stop(end = false); Support.start() } }, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, acc.copy(alpha = 0.6f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                     Text(HelpNames.always.get(lang), color = acc, fontSize = 13.sp)
                 }
@@ -131,6 +141,7 @@ fun HelpConsentDialog() {
     val lang = Settings.lang()
     val first = remember(r.id) { FocusRequester() }
     LaunchedEffect(r.id) { runCatching { first.requestFocus() } }
+    var level by remember(r.id) { mutableStateOf(SecRules.Level.of(Settings.str("helperLevel"))) }
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -139,12 +150,25 @@ fun HelpConsentDialog() {
             Column {
                 Text(HelpNames.wantsDetail.get(lang))
                 if (r.from.isNotEmpty()) Text(HelpNames.from.get(lang).format(r.from), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(LockNames.level.get(lang), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HelpNames.levels.forEach { (lv, label) ->
+                        val on = level == lv
+                        OutlinedButton(onClick = { level = lv }, modifier = Modifier.focusRing(), shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(if (on) 2.dp else 1.dp, if (on) Color(0xFF22D3EE) else Color(0x6694A3B8)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                            Text((if (on) "● " else "") + label.get(lang), fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                Button(onClick = { Support.answer(r, Support.Answer.ONCE) }, modifier = Modifier.focusRing().focusRequester(first)) { Text(HelpNames.allowOnce.get(lang)) }
-                TextButton(onClick = { Support.answer(r, Support.Answer.ALWAYS) }, modifier = Modifier.focusRing()) { Text(HelpNames.allowAlways.get(lang)) }
+                Button(onClick = { Support.answer(r, Support.Answer.ONCE, level) }, modifier = Modifier.focusRing().focusRequester(first)) { Text(HelpNames.allowOnce.get(lang)) }
+                TextButton(onClick = { guarded { Support.answer(r, Support.Answer.ALWAYS, level) } }, modifier = Modifier.focusRing()) {
+                    Text(HelpNames.alwaysFor.get(lang).format(Settings.int("trustDays")))
+                }
                 TextButton(onClick = { Support.answer(r, Support.Answer.DENY) }, modifier = Modifier.focusRing()) { Text(HelpNames.deny.get(lang)) }
             }
         },

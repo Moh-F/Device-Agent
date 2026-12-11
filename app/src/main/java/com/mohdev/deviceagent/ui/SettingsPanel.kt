@@ -61,6 +61,8 @@ import com.mohdev.deviceagent.core.LicText
 import com.mohdev.deviceagent.core.DeviceShell
 import com.mohdev.deviceagent.core.Provision
 import com.mohdev.deviceagent.core.Schema
+import com.mohdev.deviceagent.core.Security
+import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.Settings
 import com.mohdev.deviceagent.core.Tri
 import com.mohdev.deviceagent.core.Updater
@@ -123,6 +125,7 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
                     val fs = Schema.fields.filter { it.group == g }
                     if (fs.isEmpty()) continue
                     add(Item.Header(g.get(lang)))
+                    securityRows(g, lang) { status = it }.forEach { add(it) }
                     for (f in fs) {
                         add(Item.FieldItem(f))
                         if (f.key == "lanServer" && LanServer.url.isNotEmpty()) add(Item.Info("${Names.lanOpen.get(lang)}\n${LanServer.url}"))
@@ -189,6 +192,28 @@ fun SettingsPanel(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** PIN, password and helper actions shown under the headers of the security section. */
+private fun securityRows(g: Tri, lang: String, say: (String) -> Unit): List<Item> = when (g) {
+    Schema.gLock -> if (Security.pinSet) listOf(
+        Item.Info(LockNames.pinOn.get(lang)),
+        Item.Action(LockNames.changePin) { AppState.pinAsk = PinAsk(PinAsk.Mode.NEW) { say(Names.done.get(lang)) } },
+        Item.Action(LockNames.removePin) { Security.clearPin("device"); say(Names.done.get(lang)) },
+    ) else listOf(
+        Item.Info(LockNames.pinOff.get(lang)),
+        Item.Action(LockNames.setPin) { AppState.pinAsk = PinAsk(PinAsk.Mode.NEW) { say(Names.done.get(lang)) } },
+    )
+    Schema.gPanel -> if (Security.passSet) listOf(
+        Item.Info(LockNames.passOn.get(lang).format(Security.sessionsJson(null).length())),
+        Item.Action(LockNames.logoutAll) { Security.logoutAll("device"); say(Names.done.get(lang)) },
+        Item.Action(LockNames.removePass) { Security.clearPassword("device"); say(Names.done.get(lang)) },
+    ) else listOf(Item.Info(LockNames.passOff.get(lang)))
+    Schema.gHelpers -> Support.trustedCount().let { n ->
+        listOfNotNull(Item.Info(LockNames.trusted.get(lang).format(n)),
+            if (n > 0) Item.Action(LockNames.forget) { Support.forgetTrusted(); say(Names.done.get(lang)) } else null)
+    }
+    else -> emptyList()
 }
 
 @Composable

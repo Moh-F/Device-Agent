@@ -130,7 +130,7 @@ object LanServer {
     }
 
     private fun send(o: OutputStream, code: Int, type: String, body: ByteArray, extra: String = "") {
-        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 402 -> "Payment Required"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 503 -> "Unavailable"; else -> "Error" }
+        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 402 -> "Payment Required"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 429 -> "Too Many Requests"; 503 -> "Unavailable"; else -> "Error" }
         val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
             "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n$CORS$extra" + "Connection: close\r\n\r\n"
         o.write(head.toByteArray(Charsets.ISO_8859_1)); o.write(body); o.flush()
@@ -167,8 +167,46 @@ object LanServer {
             .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         if (method == "OPTIONS") { send(out, 200, "text/plain", ByteArray(0)); return }   // CORS preflight (central panel / hub)
         if (method == "GET" && path == "/jmuxer.js") { send(out, 200, "application/javascript; charset=utf-8", jmuxer); return }   // public library, no secret
-        if (!tokenOk(query["token"] ?: headers["x-token"])) {
-            send(out, 403, "text/plain", "Forbidden".toByteArray()); return
+        val ip = addr.hostAddress ?: "?"
+        val tok = tokenOk(query["token"] ?: headers["x-token"])
+        val cookie = SecRules.cookie(headers["cookie"], Security.COOKIE) ?: headers["x-session"]
+        // remote helpers (core/Support.kt) call from this device itself with the token, their name and their level
+        val helper = if (tok && addr.isLoopbackAddress) (headers["x-helper"] ?: query["helper"])
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault("?").take(40) } else null
+        val level = SecRules.Level.of(headers["x-helper-level"] ?: query["level"])
+
+        // password login of the browser page (core/Security.kt)
+        if (method == "POST" && path == "/api/login") {
+            if (helper != null) { send(out, 403, "text/plain", "Forbidden".toByteArray()); return }
+            login(out, input, headers, ip, tok, cookie); return
+        }
+        if (method == "POST" && path == "/api/logout") {
+            Security.logout(cookie)
+            send(out, 200, "application/json; charset=utf-8", "{\"ok\":true}".toByteArray(), "Set-Cookie: ${Security.COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict\r\n")
+            return
+        }
+        val sess = Security.session(cookie)
+        val auth: String = when {
+            helper != null -> "helper"
+            !Security.passSet -> if (tok) "token" else ""
+            sess == SecRules.SessionState.OK -> "session"
+            tok && SecRules.machinePath(method, path) -> "token"
+            else -> ""
+        }
+        if (auth.isEmpty()) {
+            if (Security.passSet && (tok || sess == SecRules.SessionState.PAIRED)) {
+                // the link (or a known browser) leads to the login page; every other call says "log in"
+                if (method == "GET" && path == "/") send(out, 401, "text/html; charset=utf-8", loginPage().toByteArray())
+                else send(out, 401, "application/json; charset=utf-8", "{\"error\":\"login\"}".toByteArray())
+            } else send(out, 403, "text/plain", "Forbidden".toByteArray())
+            return
+        }
+        if (helper != null && !SecRules.helperAllows(level, method, path)) {
+            send(out, 403, "application/json; charset=utf-8", JSONObject().put("error", "not allowed for helper level ${level.id}").toString().toByteArray()); return
+        }
+        if (method == "GET" && path == "/api/me") {
+            send(out, 200, "application/json; charset=utf-8", Security.statusJson().put("auth", auth).put("helper", helper ?: "").put("level", if (helper != null) level.id else "owner").toString().toByteArray())
+            return
         }
         // per-device licence (core/License.kt): the state can always be read; without a licence the page explains it
         // and every other call (API, live view, remote help through the relay) answers 402
@@ -188,9 +226,8 @@ object LanServer {
         if (raw) sock.soTimeout = 300_000   // big APK over Wi-Fi
         // access log: page opens, live view, every change (not polling). Requests of the internet relay come from
         // this device itself and carry the helper's name.
-        val who = headers["x-helper"]?.takeIf { addr.isLoopbackAddress }
-            ?.let { "relay: ${runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault("?").take(40)}" } ?: (addr.hostAddress ?: "?")
-        val where = if (who.startsWith("relay:")) "internet relay" else Access.where(addr.address)
+        val who = helper?.let { "relay: $it" } ?: ip
+        val where = if (helper != null) "internet relay, ${level.id}" else Access.where(addr.address)
         when {
             method == "GET" && path == "/" -> Access.add(who, "open page ($where)")
             method == "GET" && path == "/ws" -> Access.add(who, "live view")
@@ -214,6 +251,12 @@ object LanServer {
                 latch.await(3, java.util.concurrent.TimeUnit.SECONDS)
                 send(out, 200, json, JSONObject().put("applied", applied).toString().toByteArray())
             }
+            method == "GET" && path == "/api/security" ->
+                send(out, 200, json, Security.statusJson().put("sessions", Security.sessionsJson(cookie)).put("trusted", Support.trustedJson()).toString().toByteArray())
+            method == "POST" && path == "/api/security" -> {
+                val r = security(runCatching { JSONObject(String(body, Charsets.UTF_8)) }.getOrDefault(JSONObject()), who, auth)
+                send(out, r.first, json, r.second.toString().toByteArray())
+            }
             method == "POST" && path == "/api/token" ->
                 send(out, 200, json, JSONObject().put("token", rotate()).toString().toByteArray())
             method == "GET" && path == "/api/log" ->
@@ -221,9 +264,84 @@ object LanServer {
             method == "GET" && path == "/download" ->
                 send(out, 200, "text/plain; charset=utf-8", AppLog.readAll().toByteArray(), "Content-Disposition: attachment; filename=\"app.log\"\r\n")
             method == "GET" && path == "/stream" -> stream(sock, out)
-            method == "GET" && path == "/ws" && headers["upgrade"].equals("websocket", true) -> live(sock, input, out, headers["sec-websocket-key"] ?: return)
+            method == "GET" && path == "/ws" && headers["upgrade"].equals("websocket", true) -> live(sock, input, out, headers["sec-websocket-key"] ?: return, who, helper == null || level != SecRules.Level.VIEW)
             else -> send(out, 404, "text/plain", "Not found".toByteArray())
         }
+    }
+
+    private fun readBody(input: BufferedInputStream, headers: Map<String, String>): String {
+        val len = (headers["content-length"]?.toIntOrNull() ?: 0).coerceIn(0, 4096)
+        val b = ByteArray(len)
+        var read = 0
+        while (read < len) { val n = input.read(b, read, len - read); if (n < 0) break; read += n }
+        return String(b, 0, read, Charsets.UTF_8)
+    }
+
+    /** POST /api/login {"password"}: the link token or an expired session of this browser must come with it. */
+    private fun login(out: OutputStream, input: BufferedInputStream, headers: Map<String, String>, ip: String, tok: Boolean, cookie: String?) {
+        val pw = runCatching { JSONObject(readBody(input, headers)).optString("password") }.getOrDefault("")
+        val paired = tok || Security.session(cookie) != SecRules.SessionState.GONE
+        val r = Security.login(ip, pw, paired, cookie, headers["user-agent"] ?: "")
+        val json = "application/json; charset=utf-8"
+        val body = JSONObject().put("ok", r.code == 200)
+        when (r.code) {
+            200 -> {
+                send(out, 200, json, body.put("session", r.cookie).toString().toByteArray(),
+                    "Set-Cookie: ${Security.COOKIE}=${r.cookie}; Max-Age=${SecRules.MAX_MS / 1000}; Path=/; HttpOnly; SameSite=Strict\r\n")
+                return
+            }
+            429 -> body.put("error", "wait").put("waitMs", r.waitMs)
+            403 -> body.put("error", "link")
+            400 -> body.put("error", "no password")
+            else -> body.put("error", "wrong")
+        }
+        send(out, if (r.code == 429) 429 else r.code, json, body.toString().toByteArray())
+    }
+
+    /**
+     * POST /api/security (owner only, never helpers):
+     * password {current?, new} | clearPassword {current} | clearPin {current?} | logout {id} | logoutAll | untrust {hid}
+     */
+    private fun security(b: JSONObject, who: String, auth: String): Pair<Int, JSONObject> {
+        val cur = b.optString("current")
+        fun needPass() = Security.passSet && !Security.checkPassword(cur)
+        return when (b.optString("action")) {
+            "password" -> when (Security.setPassword(if (Security.passSet) cur else null, b.optString("new"), who)) {
+                null -> 200 to JSONObject().put("ok", true)
+                "current" -> 403 to JSONObject().put("error", "current")
+                else -> 400 to JSONObject().put("error", "weak").put("min", SecRules.PASS_MIN)
+            }
+            "clearPassword" -> if (needPass()) 403 to JSONObject().put("error", "current") else { Security.clearPassword(who); 200 to JSONObject().put("ok", true) }
+            "clearPin" -> if (needPass()) 403 to JSONObject().put("error", "current") else { Security.clearPin(who); 200 to JSONObject().put("ok", true) }
+            "logout" -> 200 to JSONObject().put("ok", Security.logoutId(b.optString("id"), who))
+            "logoutAll" -> { Security.logoutAll(who); 200 to JSONObject().put("ok", true) }
+            "untrust" -> { Support.untrustHid(b.optString("hid"), who); 200 to JSONObject().put("ok", true) }
+            else -> 400 to JSONObject().put("error", "action").put("auth", auth)
+        }
+    }
+
+    /** Password page of the browser control page (the link token in the address, if any, is sent along). */
+    private fun loginPage(): String {
+        fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;").replace("\"", "&quot;")
+        val lang = Settings.lang()
+        val dir = if (lang == "ar") "rtl" else "ltr"
+        val name = esc(app.getString(com.mohdev.deviceagent.R.string.app_name))
+        val t = SecText.loginTitle.get(lang); val pw = SecText.password.get(lang); val go = SecText.login.get(lang)
+        val wrong = SecText.wrong.get(lang); val wait = SecText.wait.get(lang); val link = SecText.needLink.get(lang)
+        return "<!doctype html><html lang=\"$lang\" dir=\"$dir\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+            "<title>$name</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F1F5F9;font:17px system-ui,sans-serif}" +
+            ".c{width:min(420px,92vw);padding:28px;border-radius:18px;background:#13264A;border:1px solid #22D3EE55}h1{font-size:22px;margin:0 0 6px}p{color:#94A3B8;margin:0 0 18px}" +
+            "input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #334155;background:#0B1220;color:#F1F5F9;font-size:18px}" +
+            "button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:#22D3EE;color:#0B1220;font-size:17px;font-weight:600;cursor:pointer}" +
+            "button:focus,input:focus{outline:3px solid #FFD60A;outline-offset:2px}#e{color:#F87171;min-height:22px;margin-top:10px}</style></head>" +
+            "<body><form class=\"c\" id=\"f\"><h1>🔐 $name</h1><p>${esc(t)}</p><input id=\"p\" type=\"password\" autocomplete=\"current-password\" placeholder=\"${esc(pw)}\" autofocus>" +
+            "<button>${esc(go)}</button><div id=\"e\"></div></form><script>" +
+            "const T=new URLSearchParams(location.search).get('token')||'';const B=location.pathname.replace(/\\/[^/]*$/,'');" +
+            "document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const e=document.getElementById('e');e.textContent='';" +
+            "try{const r=await fetch(B+'/api/login'+(T?'?token='+encodeURIComponent(T):''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('p').value})});" +
+            "const j=await r.json();if(j.ok){location.replace(B+'/');return}" +
+            "e.textContent=j.error==='wait'?'${esc(wait)}'.replace('%s',Math.ceil(j.waitMs/1000)):j.error==='link'?'${esc(link)}':'${esc(wrong)}'}catch(x){e.textContent=String(x)}};" +
+            "</script></body></html>"
     }
 
     /** Shown instead of the control page while this device has no licence (trial over, expired, blocked). */
@@ -263,7 +381,7 @@ object LanServer {
      * Live view + remote control over one WebSocket: binary frames out (H.264, see ScreenStream.frameMessage),
      * JSON text in ({"key":..}, {"tapN":..}, {"text":..}, {"quality":"low|medium|high"}), JSON status out.
      */
-    private fun live(sock: Socket, input: BufferedInputStream, out: OutputStream, key: String) {
+    private fun live(sock: Socket, input: BufferedInputStream, out: OutputStream, key: String, who: String, canInput: Boolean) {
         sock.soTimeout = 0
         sock.tcpNoDelay = true
         out.write(Ws.handshake(key)); out.flush()
@@ -272,6 +390,7 @@ object LanServer {
         val viewer = ScreenStream.Viewer()
         val st = ScreenStream.join(viewer)
         AppLog.i("live", "viewer joined (${ScreenStream.viewerCount()})")
+        val watch = Security.watchStart(who)
         fun status() = JSONObject().put("type", "status").put("screen", ScreenStream.state.name.lowercase())
             .put("w", ScreenStream.width).put("h", ScreenStream.height).put("realW", ScreenStream.realW).put("realH", ScreenStream.realH)
             .put("control", Control.serviceOn).put("adb", DeviceShell.state.name.lowercase()).put("error", ScreenStream.lastError)
@@ -299,6 +418,7 @@ object LanServer {
                             o.has("quality") -> { val q = o.optString("quality"); main.post { Settings.set("streamQuality", q); ScreenStream.restart() } }
                             o.optString("type") == "keyframe" -> ScreenStream.requestKeyFrame()
                             o.optString("type") == "consent" -> ScreenStream.requestConsent()
+                            !canInput -> text(JSONObject().put("type", "input").put("ok", false).put("error", "view only"))
                             else -> {
                                 val r = Control.input(o)
                                 text(JSONObject().put("type", "input").put("ok", r.ok).put("via", r.via).put("error", r.msg))
@@ -310,6 +430,7 @@ object LanServer {
         } catch (_: Exception) {
         } finally {
             ScreenStream.leave(viewer)
+            Security.watchEnd(watch)
             writer.cancel(true)
             AppLog.i("live", "viewer left (${ScreenStream.viewerCount()})")
         }
