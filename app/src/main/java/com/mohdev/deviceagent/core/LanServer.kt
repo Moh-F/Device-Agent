@@ -130,7 +130,7 @@ object LanServer {
     }
 
     private fun send(o: OutputStream, code: Int, type: String, body: ByteArray, extra: String = "") {
-        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 503 -> "Unavailable"; else -> "Error" }
+        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 402 -> "Payment Required"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 503 -> "Unavailable"; else -> "Error" }
         val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
             "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n$CORS$extra" + "Connection: close\r\n\r\n"
         o.write(head.toByteArray(Charsets.ISO_8859_1)); o.write(body); o.flush()
@@ -169,6 +169,14 @@ object LanServer {
         if (method == "GET" && path == "/jmuxer.js") { send(out, 200, "application/javascript; charset=utf-8", jmuxer); return }   // public library, no secret
         if (!tokenOk(query["token"] ?: headers["x-token"])) {
             send(out, 403, "text/plain", "Forbidden".toByteArray()); return
+        }
+        // per-device licence (core/License.kt): the state can always be read; without a licence the page explains it
+        // and every other call (API, live view, remote help through the relay) answers 402
+        if (method == "GET" && path == "/api/license") { send(out, 200, "application/json; charset=utf-8", License.json().toString().toByteArray()); return }
+        if (!License.allowed()) {
+            if (method == "GET" && path == "/") send(out, 402, "text/html; charset=utf-8", licensePage().toByteArray())
+            else send(out, 402, "application/json; charset=utf-8", License.json().put("error", "license").toString().toByteArray())
+            return
         }
         val len = headers["content-length"]?.toLongOrNull() ?: 0L
         val raw = method == "POST" && path == DeviceApi.INSTALL_PATH
@@ -216,6 +224,21 @@ object LanServer {
             method == "GET" && path == "/ws" && headers["upgrade"].equals("websocket", true) -> live(sock, input, out, headers["sec-websocket-key"] ?: return)
             else -> send(out, 404, "text/plain", "Not found".toByteArray())
         }
+    }
+
+    /** Shown instead of the control page while this device has no licence (trial over, expired, blocked). */
+    private fun licensePage(): String {
+        fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        val lang = Settings.lang()
+        val st = esc(LicText.state(lang))
+        val dev = esc(License.pubId)
+        val t = LicText.pageTitle.get(lang)
+        val m = LicText.pageMsg.get(lang)
+        val dir = if (lang == "ar") "rtl" else "ltr"
+        return "<!doctype html><html lang=\"$lang\" dir=\"$dir\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+            "<title>${esc(t)}</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F1F5F9;font:17px system-ui,sans-serif}" +
+            ".c{max-width:520px;margin:24px;padding:28px;border-radius:18px;background:#13264A;border:1px solid #22D3EE55}h1{font-size:22px;margin:0 0 12px}b{color:#22D3EE}.n{direction:ltr;unicode-bidi:isolate;font-family:monospace;font-size:20px}</style></head>" +
+            "<body><div class=\"c\"><h1>🔑 ${esc(t)}</h1><p><b>$st</b></p><p>${esc(LicText.device.get(lang))}: <span class=\"n\">$dev</span></p><p>${esc(m)}</p></div></body></html>"
     }
 
     private fun stream(sock: Socket, out: OutputStream) {

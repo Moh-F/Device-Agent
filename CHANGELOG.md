@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+- Per-device licence, the same system as FA IPTV on the shared dashboard (app id `device-agent`, card "Licences" in the Device Agent tab). The device is known by a hash of its Widevine id (fallback ANDROID_ID), so the trial cannot be restarted and a licence comes back after a reinstall. The server's answer is Ed25519-signed and checked with the dashboard's public key (`LIC_PUB` in `gradle.properties`, same key as FA IPTV).
+- Without a licence the agent keeps running and shows its state, but the control page, the API, the live view and remote help (all through the agent's own server) answer "licence needed" (HTTP 402) and the browser gets a page that explains it. `GET /api/license` always answers.
+- On the device: licence line on the main screen, "🔑 Licence" in the settings (state, device number FA-XXXX-XXXX, licence key, activation code, move a licence, ask for a longer trial, check now).
+- Nothing is locked while the licence system is off for Device Agent in the dashboard (as now).
+
 ## 0.8.0
 - Remote help over the internet for ANY device (home or far away), without Tailscale or open ports. "Get remote help" on the main screen connects the device out to the relay (`relay/`, Cloudflare Workers) and shows a 9-digit support code plus a QR code. The helper opens the relay page, enters the code, and the device asks: allow this time / always allow this person / decline (declined automatically after 2 minutes). Only then the helper gets a private link to the full control page: live view, remote, apps, APK install, settings.
 - The relay replays the helper's requests on the device against the agent's own server; the home-network token never leaves the device and token renewal is blocked through the relay. Allowed helpers are listed on the device and can be removed one by one; "Stop help" ends the session and every link.

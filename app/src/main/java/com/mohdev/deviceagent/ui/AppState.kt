@@ -10,4 +10,6 @@ object AppState {
     var update by mutableStateOf<UpdateInfo?>(null)
     var settingsOpen by mutableStateOf(false)
     var showLog by mutableStateOf(false)
+    /** licence dialog: 0 = none, 1 = state and actions, 2 = activation code, 3 = licence key (LicenseUi.kt) */
+    var lic by mutableStateOf(0)
 }

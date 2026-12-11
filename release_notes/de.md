@@ -1,1 +1,1 @@
-Version 0.8.0: Fernhilfe über das Internet für jedes Gerät überall: „Fernhilfe anfordern“ zeigt einen 9-stelligen Code, die helfende Person gibt ihn auf der Hilfeseite ein, und das Gerät fragt vorher (dieses Mal oder immer für diese Person).
+Version 0.9.0: Lizenz pro Gerät über das Dashboard (wie FA IPTV): Gerätenummer und Lizenzstatus auf dem Startbildschirm und „🔑 Lizenz“ in den Einstellungen für Aktivierungscode, Lizenzumzug oder längere Testphase. Nichts ändert sich, bis das System im Dashboard eingeschaltet wird.

@@ -1,1 +1,1 @@
-Version 0.8.0: remote help over the internet for any device anywhere: "Get remote help" shows a 9-digit code, your helper enters it on the help page, and the device asks you before letting them in (this time or always for this person).
+Version 0.9.0: per-device licence from the dashboard (like FA IPTV): device number and licence state on the main screen, and "🔑 Licence" in the settings to enter an activation code, move a licence or ask for a longer trial. Nothing changes until the system is switched on in the dashboard.
