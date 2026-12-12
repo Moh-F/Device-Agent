@@ -1,0 +1,108 @@
+// Browser test of "share this computer": node test/pc.e2e.mjs http://localhost:8799   (needs Playwright + Chromium)
+// Two browsers: the computer shares a (fake) screen, a helper asks with the code, the owner allows, the helper sees it
+// directly (WebRTC) and through the relay (JPEG fallback), sends a chat message, then the owner ends access and stops.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.argv[2] || 'http://localhost:8799';
+const ok = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('ok -', m); };
+const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'];
+const { WebSocketServer } = createRequire(import.meta.url)('ws');
+// fake Windows helper on 127.0.0.1:8767: accepts only the relay page's origin, records what it is told
+const got = [];
+let refused = 0;
+const fake = new WebSocketServer({ host: '127.0.0.1', port: 8767, path: '/ctl',
+  verifyClient: (i) => { const okc = i.origin === new URL(base).origin; if (!okc) refused++; return okc; } });
+fake.on('connection', s => s.on('message', d => { const m = JSON.parse(d); got.push(m); if (m.t === 'hello') s.send(JSON.stringify({ t: 'ready', v: 'test' })); }));
+const waitGot = (pred, what) => new Promise((res, rej) => { const t0 = Date.now(); const iv = setInterval(() => { const m = got.find(pred); if (m) { clearInterval(iv); res(m); } else if (Date.now() - t0 > 10000) { clearInterval(iv); rej(new Error('timeout: ' + what)); } }, 20); });
+const browser = await chromium.launch({ args });
+try {
+  const pcCtx = await browser.newContext({ locale: 'en-US' });
+  const pc = await pcCtx.newPage();
+  pc.on('pageerror', e => console.log('pc page error:', e.message));
+  await pc.goto(base + '/pc');
+  await pc.click('#start');
+  await pc.waitForFunction(() => /\d{3} \d{3} \d{3}/.test(document.getElementById('code').textContent), null, { timeout: 15000 });
+  const code = (await pc.textContent('#code')).replace(/\D/g, '');
+  ok(code.length === 9, 'computer got a support code');
+
+  const hCtx = await browser.newContext({ locale: 'en-US' });
+  const h = await hCtx.newPage();
+  h.on('pageerror', e => console.log('viewer page error:', e.message));
+  await h.goto(base + '/?code=' + code);
+  await h.fill('#name', 'Tester');
+  await h.click('#go');
+  await pc.waitForSelector('[data-allow]', { timeout: 15000 });
+  ok((await pc.textContent('#list')).includes('Tester'), 'owner is asked before anyone may watch');
+  ok(h.url().endsWith('/?code=' + code), 'helper still waits on the code page');
+  await pc.click('[data-allow]');
+  await h.waitForURL(/\/s\/\d{9}\/[A-Za-z0-9_-]{32}\/$/, { timeout: 15000 });
+  ok(true, 'helper opened the viewer');
+  await h.waitForFunction(() => document.getElementById('v').videoWidth > 0, null, { timeout: 20000 });
+  ok(true, 'helper sees the screen directly (WebRTC)');
+  ok(await pc.isVisible('#bar'), 'red "screen shared" bar on the computer');
+  ok((await pc.title()).startsWith('🔴'), 'tab title marks sharing');
+
+  // ---- mouse and keyboard through the (fake) Windows helper
+  await waitGot(m => m.t === 'hello', 'share page found the helper app');
+  ok(true, 'share page connected to the helper app on 127.0.0.1');
+  await pc.waitForSelector('[data-ctl]', { timeout: 10000 });
+  ok(!got.some(m => m.k), 'no input before the owner allows control');
+  await pc.click('[data-ctl]');
+  await waitGot(m => m.t === 'ctl' && m.on && m.name === 'Tester', 'helper app told who controls');
+  ok(got.some(m => m.t === 'screen' && m.w > 0), 'helper app told the screen size');
+  await h.waitForSelector('#badge', { state: 'visible', timeout: 10000 });
+  ok(true, 'viewer shows "You are in control"');
+  const box = await h.locator('#v').boundingBox();
+  await h.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await h.mouse.move(box.x + box.width / 2 + 5, box.y + box.height / 2 + 5);
+  const mv = await waitGot(m => m.k === 'move', 'mouse move');
+  ok(mv.x > 0.3 && mv.x < 0.7 && mv.y > 0.3 && mv.y < 0.7, 'mouse position is normalized to the shared screen');
+  await h.mouse.down(); await h.mouse.up();
+  await waitGot(m => m.k === 'up' && m.b === 0, 'click');
+  await h.keyboard.press('KeyA');
+  await waitGot(m => m.k === 'kd' && m.code === 'KeyA', 'key');
+  ok(true, 'click and key reach the helper app');
+  await pc.click('[data-ctl]');
+  await waitGot(m => m.t === 'ctl' && m.on === false, 'control off');
+  ok(got.some(m => m.k === 'release'), 'stopping control releases held keys');
+  await h.waitForSelector('#badge', { state: 'hidden', timeout: 10000 });
+  const n = got.length;
+  await h.mouse.move(box.x + 10, box.y + 10);
+  await new Promise(r => setTimeout(r, 500));
+  ok(!got.slice(n).some(m => m.k === 'move'), 'no input after control was stopped');
+  // a page from another origin may not talk to the helper app
+  const other = await pcCtx.newPage();
+  await other.goto(base.replace('localhost', '127.0.0.1') + '/health');
+  await other.evaluate(() => new Promise(r => { const s = new WebSocket('ws://127.0.0.1:8767/ctl'); s.onopen = () => r(); s.onerror = () => r(); s.onclose = () => r(); }));
+  ok(refused >= 1, 'another web site is refused by the helper app');
+  await other.close();
+
+  await h.evaluate(() => fallback());
+  await h.waitForFunction(() => document.getElementById('img').naturalWidth > 0, null, { timeout: 20000 });
+  ok(true, 'helper sees the screen through the relay (JPEG fallback)');
+
+  await h.fill('#ci', 'hello from helper');
+  await h.click('#cf button');
+  await pc.waitForFunction(() => document.getElementById('chat').textContent.includes('hello from helper'), null, { timeout: 10000 });
+  ok(true, 'chat message reached the computer');
+
+  // the viewer cannot inject input unless the owner allowed control
+  const bad = await h.evaluate(() => (typeof ctl === 'boolean' ? ctl : null));
+  ok(bad === false, 'no control without the owner');
+
+  await pc.click('[data-rev]');
+  await h.waitForFunction(() => document.getElementById('msg').textContent.length > 0 && /ended your access/.test(document.getElementById('msg').textContent), null, { timeout: 10000 });
+  ok(true, 'owner ended the helper\'s access');
+  ok(!(await pc.isVisible('#bar')), 'red bar gone');
+
+  const again = await (await fetch(h.url())).text();
+  ok(/no longer valid/.test(again), 'old viewer link no longer works');
+
+  await pc.click('#stop');
+  await pc.waitForSelector('#start', { state: 'visible' });
+  await new Promise(r => setTimeout(r, 800));
+  const ws = new WebSocket(base.replace(/^http/, 'ws') + '/v1/help/' + code);
+  const res = await new Promise(r => { ws.onmessage = e => r(e.data); ws.onclose = () => r('closed'); ws.onerror = () => r('closed'); setTimeout(() => r('timeout'), 8000); });
+  ok(res === 'closed', 'stop all sharing ended the code');
+  console.log('all good');
+} finally { await browser.close(); fake.close(); }

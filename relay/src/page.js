@@ -22,6 +22,7 @@ button:disabled{opacity:.5;cursor:default}
 <form id="f"><label for="code" data-t="code"></label><input id="code" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="123 456 789" required>
 <label for="name" data-t="name"></label><input id="name" maxlength="40" autocomplete="name">
 <button id="go" data-t="connect"></button></form><div id="st" aria-live="polite"></div>
+<p style="margin:22px 0 0;text-align:center"><a id="pc" href="/pc" style="color:var(--acc)" data-t="sharePc"></a></p>
 </main><script>
 const L=(navigator.language||'en').slice(0,2),lang=['ar','de'].includes(L)?L:'en';
 if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}else document.documentElement.lang=lang;
@@ -33,7 +34,8 @@ connecting:['جارٍ الاتصال…','Connecting…','Verbinde…'],ok:['ت�
 denied:['رفض صاحب الجهاز الطلب.','The device owner declined.','Der Gerätebesitzer hat abgelehnt.'],
 offline:['الجهاز غير متصل الآن. اطلب منه فتح «مساعدة عن بعد» من جديد.','The device is not connected. Ask them to open "Remote help" again.','Das Gerät ist nicht verbunden. Bitte „Fernhilfe“ dort erneut öffnen.'],
 bad:['الرمز غير صحيح أو انتهت صلاحيته.','Wrong or expired code.','Falscher oder abgelaufener Code.'],full:['الجهاز مشغول بطلبات أخرى.','The device is busy with other requests.','Das Gerät ist mit anderen Anfragen beschäftigt.'],
-invalid:['الرمز 9 أرقام.','The code has 9 digits.','Der Code hat 9 Ziffern.']};
+invalid:['الرمز 9 أرقام.','The code has 9 digits.','Der Code hat 9 Ziffern.'],
+sharePc:['تحتاج مساعدة على هذا الكمبيوتر؟ شارك شاشتك','Need help on this computer? Share your screen','Hilfe an diesem Computer? Bildschirm teilen']};
 const t=k=>I[k][{ar:0,en:1,de:2}[lang]];
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 const $=id=>document.getElementById(id),st=(k,c,spin)=>{$('st').className=c||'';$('st').innerHTML=(spin?'<span class="spin"></span>':'')+t(k)};

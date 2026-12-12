@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Device Agent PC Helper: lets a helper the owner allowed on the "share this computer" page use mouse and keyboard.
+       .NET Framework 4.8 is part of every Windows 10/11, so the exe runs without installing anything. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DeviceAgent-PcHelper</AssemblyName>
+    <RootNamespace>DeviceAgent.PcHelper</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Device Agent PC Helper</Product>
+    <Company>Moh-F</Company>
+    <Copyright>Copyright (c) 2026 Moh-F. All rights reserved.</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+</Project>

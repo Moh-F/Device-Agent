@@ -10,6 +10,13 @@
 //   WS   /v1/agent/{code}?key=..      device side (only the holder of `key`; &persist=1 keeps the code 30 days)
 //   WS   /v1/help/{code}?hid=..&name=.. helper lobby (waits for consent, then gets its link)
 //   ANY  /s/{code}/{sid}/...          tunnel to the agent's control page (HTTP and WebSocket)
+//   GET  /pc                          share-this-computer page (browser screen sharing, the page itself is the "agent")
+//   GET  /pc/helper                   -> 302 to the newest Windows helper (release pc-helper-vX.Y.Z of Moh-F/Device-Agent)
+//   POST /v1/ice {code,key}           -> { iceServers }  STUN, plus Cloudflare TURN when TURN_KEY_ID/TURN_KEY_API_TOKEN are set
+//
+// A computer that shares its screen from the browser joins as the agent with &kind=pc. Its helpers get the viewer page at
+// /s/{code}/{sid}/ and talk to the sharing page through the tunnel WebSocket /s/{code}/{sid}/view (WebRTC signalling as
+// {t:"wtext"}, and JPEG frames as binary when no direct WebRTC path exists).
 //   GET  /health                      -> { ok: true }
 //
 // Agent <-> worker frames (JSON text unless noted):
@@ -26,6 +33,8 @@ import {
   newCode, newKey, sha256, tag, untag, newChannel, tunnelPath, cleanQuery,
 } from './lib.js';
 import { HELPER_PAGE } from './page.js';
+import { PC_PAGE } from './pc.js';
+import { VIEWER_PAGE } from './viewer.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
   status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
@@ -42,6 +51,19 @@ export default {
     if (p === '/health' || p === '/v1/health') return json({ ok: true, service: 'device-agent-relay', version: VERSION });
     if (p === '/' && req.method === 'GET') {
       return new Response(HELPER_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS } });
+    }
+
+    if (p === '/pc' && req.method === 'GET') {
+      return new Response(PC_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS } });
+    }
+    if (p === '/pc/helper' && req.method === 'GET') return Response.redirect(await helperDownload(), 302);
+    if (p === '/v1/ice' && req.method === 'POST') {
+      let b = {};
+      try { b = await req.json(); } catch {}
+      if (!/^\d{9}$/.test(String(b.code || ''))) return json({ error: 'bad code' }, 400);
+      const r = await stub(env, b.code).fetch('https://do/ice', { method: 'POST', body: JSON.stringify({ keyHash: await sha256(String(b.key || '')) }) });
+      if (r.status !== 200) return json({ error: 'forbidden' }, 403);
+      return json({ iceServers: await iceServers(env) });
     }
 
     if (p === '/v1/session' && req.method === 'POST') {
@@ -61,6 +83,7 @@ export default {
       if (m[1] === 'agent') {
         fwd.searchParams.set('keyHash', await sha256(url.searchParams.get('key') || ''));
         fwd.searchParams.set('persist', url.searchParams.get('persist') === '1' ? '1' : '0');
+        fwd.searchParams.set('kind', url.searchParams.get('kind') === 'pc' ? 'pc' : '');
       } else {
         fwd.searchParams.set('hid', (url.searchParams.get('hid') || '').slice(0, 64));
         fwd.searchParams.set('name', (url.searchParams.get('name') || '').slice(0, 40));
@@ -80,6 +103,44 @@ export default {
     return json({ error: 'not found' }, 404);
   },
 };
+
+const RELEASES = 'https://github.com/Moh-F/Device-Agent/releases';
+/** Newest pc-helper-v* release asset (cached for an hour, GitHub allows few anonymous calls per address). */
+async function helperDownload() {
+  const cache = caches.default, key = new Request('https://cache.local/pc-helper');
+  const hit = await cache.match(key);
+  if (hit) return await hit.text();
+  let url = RELEASES;
+  try {
+    const r = await fetch('https://api.github.com/repos/Moh-F/Device-Agent/releases?per_page=30', { headers: { 'user-agent': 'device-agent-relay', accept: 'application/vnd.github+json' } });
+    if (r.ok) {
+      const rel = (await r.json()).find(x => /^pc-helper-v/.test(x.tag_name) && !x.draft);
+      const a = rel && rel.assets.find(x => x.name.endsWith('.exe'));
+      if (a) url = a.browser_download_url; else if (rel) url = rel.html_url;
+    }
+  } catch {}
+  await cache.put(key, new Response(url, { headers: { 'cache-control': `max-age=${url === RELEASES ? 300 : 3600}` } }));
+  return url;
+}
+
+/** STUN always; TURN (Cloudflare Realtime) only when the owner created a TURN key and stored it as two secrets. */
+async function iceServers(env) {
+  const list = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+  if (env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) {
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+        method: 'POST', headers: { authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ttl: 6 * 3600 }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const t = [].concat(j.iceServers || []).filter(x => x && x.username);
+        list.push(...t);
+      }
+    } catch {}
+  }
+  return list;
+}
 
 const stub = (env, code) => env.SESSIONS.get(env.SESSIONS.idFromName(code));
 
@@ -116,6 +177,10 @@ export class Session {
         ? page(404, 'انتهت جلسة المساعدة هذه.', 'This help session has ended.')
         : new Response('unknown code', { status: 404 });
     }
+    if (url.pathname === '/ice') {
+      const b = await req.json().catch(() => ({}));
+      return new Response(b.keyHash === keyHash ? 'ok' : 'no', { status: b.keyHash === keyHash ? 200 : 403 });
+    }
     if (url.pathname === '/agent') return this.agentJoin(url, req, keyHash);
     if (url.pathname === '/help') return this.helperJoin(url);
     if (url.pathname === '/tunnel') return this.tunnel(url, req);
@@ -131,6 +196,7 @@ export class Session {
     this.closeTunnels(); // requests of the old connection can never be answered
     this.state.acceptWebSocket(server, ['agent']);
     server.serializeAttachment({ n: Date.now() });
+    if (url.searchParams.get('kind') === 'pc') await this.state.storage.put('kind', 'pc');
     if (url.searchParams.get('persist') === '1') {
       await this.state.storage.put('persist', true);
       await this.state.storage.setAlarm(Date.now() + PERSIST_TTL_MS);
@@ -242,6 +308,11 @@ export class Session {
     if (!this.agent()) return page(503, 'الجهاز غير متصل الآن. حاول بعد قليل.', 'The device is not connected right now. Try again shortly.');
     const p = url.searchParams.get('p') || '/';
     const ch = newChannel();
+    if (await this.state.storage.get('kind') === 'pc' && req.headers.get('upgrade') !== 'websocket') {
+      // a shared computer has no control page: the worker serves the viewer, the sharing page answers on the WebSocket
+      if (p.split('?')[0] !== '/') return page(404, 'غير موجود.', 'Not found.');
+      return new Response(VIEWER_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS } });
+    }
 
     if (req.headers.get('upgrade') === 'websocket') {
       const [client, server] = Object.values(new WebSocketPair());
