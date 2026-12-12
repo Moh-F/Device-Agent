@@ -241,7 +241,12 @@ object Security {
 
     fun watching(): Boolean = watchers.isNotEmpty()
 
+    /** Number of live viewers, as Compose state (the "End this session" button shows while > 0). */
+    var watchCount by androidx.compose.runtime.mutableIntStateOf(0); private set
+
     fun updateBadge() {
+        val n = watchers.size
+        main.post { watchCount = n }
         val names = watchers.values.toSet()
         if (names.isEmpty() || !Settings.bool("shareBadge")) { Notice.badge(null); return }
         Notice.badge(Tri("● الشاشة مشاركة: %s", "● Screen shared: %s", "● Bildschirm geteilt: %s").get(Settings.lang()).format(names.joinToString(", ").take(80)))

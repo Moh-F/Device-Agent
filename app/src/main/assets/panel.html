@@ -166,7 +166,7 @@ done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmO
  battery:['البطارية','Battery','Akku'],uptime:['مدة التشغيل','Uptime','Laufzeit'],agentV:['إصدار الوكيل','Agent version','Agent-Version'],free:['متاح','free','frei'],
  newTokenMsg:['تم تجديد الرمز. سيتم فتح الرابط الجديد.','Token renewed. Opening the new link.','Token erneuert. Neuer Link wird geöffnet.'],uploading:['جارٍ الرفع والتثبيت…','Uploading and installing…','Hochladen und installieren…']
 ,
- connecting:['جارٍ الاتصال…','Connecting…','Verbinde…'],waitConsent:['اضغط «ابدأ الآن» على شاشة الجهاز (مرة واحدة). إن كانت خدمة التحكم مفعّلة يُضغط تلقائياً.','Press "Start now" on the device screen (once). With control enabled it is pressed automatically.','„Jetzt starten“ am Gerät drücken (einmalig). Mit aktiver Steuerung geschieht das automatisch.'],
+ connecting:['جارٍ الاتصال…','Connecting…','Verbinde…'],sessEnded:['أنهى صاحب الجهاز هذه الجلسة. افتح البث من جديد إذا سمح لك.','The device owner ended this session. Open the live view again if they allow it.','Der Gerätebesitzer hat diese Sitzung beendet. Öffnen Sie das Live-Bild erneut, wenn er es erlaubt.'],waitConsent:['اضغط «ابدأ الآن» على شاشة الجهاز (مرة واحدة). إن كانت خدمة التحكم مفعّلة يُضغط تلقائياً.','Press "Start now" on the device screen (once). With control enabled it is pressed automatically.','„Jetzt starten“ am Gerät drücken (einmalig). Mit aktiver Steuerung geschieht das automatisch.'],
  askScreen:['طلب البث','Request screen','Bild anfordern'],fullscreen:['ملء الشاشة','Fullscreen','Vollbild'],quality:['الجودة','Quality','Qualität'],low:['منخفضة','Low','Niedrig'],medium:['متوسطة','Medium','Mittel'],high:['عالية','High','Hoch'],
  snapshot:['حفظ لقطة','Save picture','Bild speichern'],noControl:['التحكم غير مفعّل على الجهاز. فعّله من تبويب «الوكيل» أو من شاشة الجهاز.','Control is off on the device. Enable it in the Agent tab or on the device screen.','Steuerung am Gerät aus. Im Agent-Tab oder am Gerät aktivieren.'],
  enableControl:['تفعيل التحكم','Enable control','Steuerung aktivieren'],liveHint:['انقر على الصورة = نقرة على الجهاز، اسحب = سحب. لوحة المفاتيح: الأسهم، Enter = OK، Esc = رجوع، H = الرئيسية، مسافة = تشغيل/إيقاف.','Click = tap, drag = swipe. Keyboard: arrows, Enter = OK, Esc = back, H = home, Space = play/pause.','Klick = Tippen, Ziehen = Wischen. Tastatur: Pfeile, Enter = OK, Esc = Zurück, H = Home, Leertaste = Play/Pause.'],
@@ -260,6 +260,7 @@ function liveStart(){wantLive=true;if(ws)return;
    if(o.type==='status'){live=o;if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
     $('enableCtl').classList.toggle('hide',!!o.control);
     if(o.screen==='waiting_consent')vmsg(t('waitConsent'));else if(o.screen==='off'&&o.error)vmsg(o.error);else if(frames>0)vmsg('')}
+   else if(o.type==='ended'){wantLive=false;clearTimeout(retry);vmsg('⛔ '+t('sessEnded'))}
    else if(o.type==='input'){if(!o.ok)st('✗ '+(o.error||t('fail')),true);else if($('st').style.color)st('')}
    return}
   const d=new Uint8Array(e.data);if(d.length<6)return;

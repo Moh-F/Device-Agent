@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+- "⏹ End this session" (red button on the home screen, shown only while someone is connected, plus "End session" in the notification): ends only the current session. Everyone watching or controlling right now is disconnected, their page says "the device owner ended this session" and stops reconnecting by itself; helpers let in over the internet lose their link (one-off help ends; with "always available" the code stays and new requests are asked again). The link, the password and later access stay as they are. No PIN needed. Written to the security log.
+- "Stop all sharing" stays as the stronger option, now labelled "(until resumed)".
+
 ## 0.11.0
 - "⛔ Stop all sharing" button on the agent's home screen (red, reachable with the TV remote) and "Stop sharing" in the agent's notification (works without opening the app). One press ends everything at once: live view and remote control (open connections are closed, screen capture is released), remote help over the internet (session ended, every helper link dies, "always available" off), signed-in browsers of the control page, and the Tailscale gateway port.
 - While stopped, the control server answers every request with "sharing stopped" (HTTP 423), at home, over Tailscale and through the relay; the browser shows a page that explains it. The state survives a restart. "Resume sharing" is only on the device and asks for the app PIN when one is set. Stopping needs no PIN.

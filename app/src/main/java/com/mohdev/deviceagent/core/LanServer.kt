@@ -32,9 +32,20 @@ object LanServer {
     /** Long-lived connections (live view, log stream): closed at once by "stop all sharing" (core/Share.kt). */
     private val longSocks: MutableSet<Socket> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
+    /** Live viewers now: each entry tells its browser "session ended" and closes the connection. */
+    private val liveEnders: MutableSet<() -> Unit> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     fun dropClients() {
+        endLive()
         longSocks.forEach { runCatching { it.close() } }
         longSocks.clear()
+    }
+
+    /** Ends the current live view / remote control session: every viewer is told and disconnected (the page stops retrying). */
+    fun endLive(): Int {
+        val n = liveEnders.size
+        liveEnders.toList().forEach { runCatching { it() } }
+        return n
     }
     private var token = ""
     private var page = ""
@@ -419,6 +430,8 @@ object LanServer {
         val st = ScreenStream.join(viewer)
         AppLog.i("live", "viewer joined (${ScreenStream.viewerCount()})")
         val watch = Security.watchStart(who)
+        val ender: () -> Unit = { runCatching { text(JSONObject().put("type", "ended")) }; viewer.closed = true; runCatching { sock.close() } }
+        liveEnders += ender
         fun status() = JSONObject().put("type", "status").put("screen", ScreenStream.state.name.lowercase())
             .put("w", ScreenStream.width).put("h", ScreenStream.height).put("realW", ScreenStream.realW).put("realH", ScreenStream.realH)
             .put("control", Control.serviceOn).put("adb", DeviceShell.state.name.lowercase()).put("error", ScreenStream.lastError)
@@ -460,6 +473,7 @@ object LanServer {
             ScreenStream.leave(viewer)
             Security.watchEnd(watch)
             longSocks -= sock
+            liveEnders -= ender
             writer.cancel(true)
             AppLog.i("live", "viewer left (${ScreenStream.viewerCount()})")
         }

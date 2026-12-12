@@ -189,6 +189,11 @@ fun MainScreen() {
                     }
                 }
                 if (!Share.paused) {
+                    // "End this session": only whoever is connected now; "Stop all sharing" stays as the stronger option
+                    if (Share.inSession()) {
+                        Spacer(Modifier.height(10.dp))
+                        EndButton(ShareText.endSession.get(lang)) { Share.endSession("device") }
+                    }
                     Spacer(Modifier.height(10.dp))
                     StopButton(ShareText.stop.get(lang)) { Share.stopAll("device") }
                 }
@@ -280,8 +285,17 @@ private val StopRed = Color(0xFFF87171)
 @Composable
 private fun StopButton(text: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.focusRing(RoundedCornerShape(16.dp)), shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(2.dp, StopRed), colors = ButtonDefaults.outlinedButtonColors(contentColor = StopRed)) {
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        border = BorderStroke(1.5.dp, StopRed), colors = ButtonDefaults.outlinedButtonColors(contentColor = StopRed)) {
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Filled red button: "End this session" (shown only while someone is connected). No PIN. */
+@Composable
+private fun EndButton(text: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.focusRing(RoundedCornerShape(16.dp)), shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = StopRed, contentColor = Color(0xFF0B1220))) {
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
