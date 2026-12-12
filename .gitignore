@@ -12,3 +12,5 @@ build/
 *.iml
 captures/
 .DS_Store
+pc-helper/bin/
+pc-helper/obj/

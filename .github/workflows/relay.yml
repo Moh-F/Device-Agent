@@ -59,3 +59,10 @@ jobs:
           for i in 1 2 3 4 5 6; do curl -fsS "$URL/health" && break; sleep 10; done
           echo
           node test/e2e.mjs "$URL"
+
+      - name: Browser check of "share this computer" on the live relay
+        run: |
+          URL=$(grep -o 'https://[a-z0-9.-]*workers.dev' deploy.log | head -1)
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node test/pc.e2e.mjs "$URL"

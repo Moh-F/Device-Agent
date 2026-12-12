@@ -1,0 +1,61 @@
+name: PC Helper
+# Windows helper for "share this computer" (mouse and keyboard for a helper the owner allowed).
+# Builds on every change, runs the self test and a live input test, and on main publishes release pc-helper-vX.Y.Z
+# when <Version> in pc-helper/PcHelper.csproj is new. Not marked "latest": the Android updater reads the latest release.
+on:
+  push:
+    branches: [main]
+    paths: ['pc-helper/**', '.github/workflows/pc-helper.yml']
+  pull_request:
+    paths: ['pc-helper/**', '.github/workflows/pc-helper.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pc-helper-${{ github.ref }}
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Build
+        run: dotnet build pc-helper/PcHelper.csproj -c Release -nologo
+      - name: Self test
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path pc-helper/bin/Release/net48/DeviceAgent-PcHelper.exe).Path
+          $p = Start-Process $exe -ArgumentList '--selftest' -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "self test failed ($($p.ExitCode))" }
+      - name: Live test (origin rules, real cursor)
+        shell: pwsh
+        run: pwsh pc-helper/test/live.ps1 (Resolve-Path pc-helper/bin/Release/net48/DeviceAgent-PcHelper.exe).Path
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content pc-helper/PcHelper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Copy-Item pc-helper/bin/Release/net48/DeviceAgent-PcHelper.exe "DeviceAgent-PcHelper-$v.exe"
+          (Get-FileHash "DeviceAgent-PcHelper-$v.exe" -Algorithm SHA256).Hash.ToLower() + "  DeviceAgent-PcHelper-$v.exe" | Set-Content -NoNewline sha256.txt
+          Get-Content sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeviceAgent-PcHelper-${{ steps.v.outputs.version }}
+          path: DeviceAgent-PcHelper-${{ steps.v.outputs.version }}.exe
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          TAG="pc-helper-v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published"; exit 0; fi
+          notes="pc-helper/release_notes/$V.md"
+          [ -f "$notes" ] || notes=/dev/null
+          gh release create "$TAG" "DeviceAgent-PcHelper-$V.exe" sha256.txt --target "$GITHUB_SHA" \
+            --title "PC Helper $V (Windows)" --notes-file "$notes" --latest=false
+          echo "Published $TAG"
