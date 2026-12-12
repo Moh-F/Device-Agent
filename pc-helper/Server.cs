@@ -32,7 +32,7 @@ namespace DeviceAgent.PcHelper
         /// <summary>Helper pointer to draw (server thread): point, name, colour, true = draw the arrow (pointing) / false = name only (control).</summary>
         public event Action<Point, string, string, bool> Pointer;
         public event Action PointerGone;
-        /// <summary>Clipboard access, run on the UI thread by the tray (Windows clipboard needs an STA thread).</summary>
+        /// <summary>Clipboard access (Win32, see Clip.cs).</summary>
         public Func<string> ClipGet;
         public Action<string> ClipSet;
 
@@ -127,7 +127,7 @@ namespace DeviceAgent.PcHelper
             {
                 if (!Control || Paused) return; // only for the helper the owner allowed to control
                 if (t == "clipset" && m.TryGetValue("text", out var tx) && tx is string text) { try { ClipSet?.Invoke(text.Length > 100000 ? text.Substring(0, 100000) : text); } catch { } }
-                if (t == "clipget") { string c = ""; try { c = ClipGet?.Invoke() ?? ""; } catch { } Send(new { t = "clip", text = c.Length > 100000 ? c.Substring(0, 100000) : c }); }
+                if (t == "clipget") { string c = ""; try { c = ClipGet?.Invoke() ?? ""; } catch { } if (c.Length == 0 && Clip.LastError.Length > 0) Send(new { t = "clip", text = "", err = Clip.LastError }); else Send(new { t = "clip", text = c.Length > 100000 ? c.Substring(0, 100000) : c }); }
                 return;
             }
             if (t == "ptr")

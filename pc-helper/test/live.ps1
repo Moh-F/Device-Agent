@@ -60,7 +60,8 @@ try {
   Start-Sleep -Milliseconds 300
   Send $ws '{"t":"clipget"}'
   $r = Recv $ws
-  Ok ($r -match 'hello from CI') "clipboard set and read back while in control ($r)"
+  $sys = try { Get-Clipboard -Raw } catch { "Get-Clipboard: $_" }
+  Ok ($r -match 'hello from CI') "clipboard set and read back while in control ($r; system clipboard: $sys)"
 
   Send $ws '{"t":"ctl","on":false}'
   Send $ws '{"k":"move","x":0.9,"y":0.1}'
