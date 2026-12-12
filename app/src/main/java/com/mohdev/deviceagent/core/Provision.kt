@@ -32,6 +32,7 @@ object Provision {
         add("appops set $pkg PROJECT_MEDIA allow")
         add("appops set $pkg SYSTEM_ALERT_WINDOW allow")
         add("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
+        add("appops set $pkg WRITE_SETTINGS allow")   // brightness / rotation from the control page without ADB
         if (sdk >= 33) add("appops set $pkg ACCESS_RESTRICTED_SETTINGS allow")
         if (sdk >= 24) add("cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")
         if (sdk >= 23) add("dumpsys deviceidle whitelist +$pkg")

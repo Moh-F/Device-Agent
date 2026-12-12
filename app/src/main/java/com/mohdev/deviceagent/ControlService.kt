@@ -56,6 +56,36 @@ class ControlService : AccessibilityService() {
         return dispatchGesture(g, null, null)
     }
 
+    /** A free-hand stroke through [pts] (screen px), e.g. a pattern or a curved drag. */
+    fun path(pts: List<Pair<Float, Float>>, durationMs: Long): Boolean {
+        if (pts.isEmpty()) return false
+        val p = Path().apply { moveTo(pts[0].first, pts[0].second); for (i in 1 until pts.size) lineTo(pts[i].first, pts[i].second) }
+        val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, durationMs.coerceIn(1, 10_000))).build()
+        return dispatchGesture(g, null, null)
+    }
+
+    /** Two fingers around ([cx], [cy]) moving from distance [r0] to [r1] (px): pinch to zoom in or out. */
+    fun pinch(cx: Float, cy: Float, r0: Float, r1: Float, durationMs: Long): Boolean {
+        val ms = durationMs.coerceIn(50, 3000)
+        val a = Path().apply { moveTo(cx - r0, cy); lineTo(cx - r1, cy) }
+        val b = Path().apply { moveTo(cx + r0, cy); lineTo(cx + r1, cy) }
+        val g = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(a, 0, ms))
+            .addStroke(GestureDescription.StrokeDescription(b, 0, ms)).build()
+        return dispatchGesture(g, null, null)
+    }
+
+    /** Selected text of the focused field, or its whole text (for "copy from the device"). */
+    fun focusedText(): String? {
+        val f = focused() ?: return null
+        val t = f.text?.toString() ?: return null
+        val s = f.textSelectionStart; val e = f.textSelectionEnd
+        return if (s in 0 until e && e <= t.length) t.substring(s, e) else t
+    }
+
+    /** Pastes the clipboard into the focused field. */
+    fun paste(): Boolean = focused()?.takeIf { it.isEditable }?.performAction(AccessibilityNodeInfo.ACTION_PASTE) == true
+
     private fun focused(): AccessibilityNodeInfo? =
         rootInActiveWindow?.let { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: it.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) }
 

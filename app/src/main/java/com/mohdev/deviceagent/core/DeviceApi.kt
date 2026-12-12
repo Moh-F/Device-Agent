@@ -84,6 +84,10 @@ object DeviceApi {
                 Resp.json(JSONObject().put("ok", true).put("via", Notice.show(b.optString("text"), b.optInt("seconds", 15))))
             }
             post && r.path == "/api/quick" -> quick(r.json())
+            get && r.path == "/api/tools" -> Resp.json(Tools.state())
+            post && r.path == "/api/tools" -> Tools.action(r.json()).let { Resp.json(JSONObject().put("ok", it.ok).put("via", it.via).put("error", it.msg), if (it.ok) 200 else 409) }
+            get && r.path == "/api/clipboard" -> Resp.json(Tools.clipGet())
+            post && r.path == "/api/clipboard" -> r.json().let { b -> Tools.clipPut(b.optString("text"), b.optBoolean("paste")).let { Resp.json(JSONObject().put("ok", it.ok).put("via", it.via).put("output", it.msg)) } }
             get && r.path == "/api/access" -> Resp.json(Access.json())
             get && r.path == "/api/setup" -> Resp.json(Provision.status())
             post && r.path == "/api/setup" -> Resp.json(JSONObject().put("result", Provision.runSelf()).put("status", Provision.status()))

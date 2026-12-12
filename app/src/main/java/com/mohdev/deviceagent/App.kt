@@ -29,6 +29,8 @@ class App : Application() {
         Provision.init(this)
         Notice.init(this)
         com.mohdev.deviceagent.core.Pointer.init(this)
+        com.mohdev.deviceagent.core.Tools.init(this)
+        com.mohdev.deviceagent.core.Annotate.init(this)
         com.mohdev.deviceagent.core.Access.init(filesDir)
         com.mohdev.deviceagent.core.Security.init(this)
         com.mohdev.deviceagent.core.Share.init(this)

@@ -111,7 +111,9 @@ object Control {
 
     /**
      * {"key":"DPAD_UP","long":false} | {"text":"..."} | {"tap":[x,y]} absolute px | {"tapN":[0..1,0..1]} relative to the screen |
-     * {"swipeN":[x1,y1,x2,y2,ms]} relative | {"swipe":[x1,y1,x2,y2,ms]} absolute
+     * {"swipeN":[x1,y1,x2,y2,ms]} relative | {"swipe":[x1,y1,x2,y2,ms]} absolute |
+     * {"pathN":[[x,y],...],"ms":n} free-hand stroke (control service; ADB: straight swipe first -> last point) |
+     * {"pinchN":[cx,cy,d0,d1,ms]} two fingers, distances relative to the screen width (control service only)
      */
     fun input(b: JSONObject): Result {
         val dm = app.resources.displayMetrics
@@ -127,6 +129,25 @@ object Control {
             }
             b.has("swipe") -> b.optJSONArray("swipe")?.takeIf { it.length() == 5 }?.let { a -> "input swipe " + (0 until 5).joinToString(" ") { a.getInt(it).toString() } }
             else -> null
+        }
+        val s0 = ControlService.instance
+        // gestures the shell "input" cannot do: free-hand path and two-finger pinch go through the control service first
+        if (b.has("pathN") || b.has("pinchN")) {
+            val pts = b.optJSONArray("pathN")?.let { a -> (0 until minOf(a.length(), 400)).mapNotNull { i -> a.optJSONArray(i)?.takeIf { it.length() == 2 }?.let { (it.getDouble(0).coerceIn(0.0, 1.0) * realW()).toFloat() to (it.getDouble(1).coerceIn(0.0, 1.0) * realH()).toFloat() } } }
+            val ms = b.optLong("ms", 300)
+            if (s0 != null) {
+                if (pts != null) return Result(s0.path(pts, ms), "accessibility")
+                val a = b.getJSONArray("pinchN")
+                if (a.length() == 5) return Result(s0.pinch((a.getDouble(0) * realW()).toFloat(), (a.getDouble(1) * realH()).toFloat(),
+                    (a.getDouble(2) * realW()).toFloat().coerceAtLeast(10f), (a.getDouble(3) * realW()).toFloat().coerceAtLeast(10f), a.getLong(4)), "accessibility")
+            }
+            if (pts != null && pts.size >= 2) return input(JSONObject().put("swipe", org.json.JSONArray(listOf(pts.first().first.toInt(), pts.first().second.toInt(), pts.last().first.toInt(), pts.last().second.toInt(), ms.coerceIn(80L, 3000L).toInt()))))
+            return Result(false, "none", "two-finger gestures need the control service (accessibility) on this device")
+        }
+        // Arabic and other non-Latin text without the control service: through the clipboard + paste key over ADB
+        if (b.has("text") && shell == null && s0 == null && adbReady()) {
+            val t = b.optString("text").take(500)
+            if (t.isNotEmpty()) return Tools.clipPut(t, true).let { Result(it.ok, "adb-clipboard", it.msg) }
         }
         if (adbReady() && shell != null) {
             if (DeviceShell.fastInput(shell)) return Result(true, "adb-fast")

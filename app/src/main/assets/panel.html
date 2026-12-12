@@ -44,6 +44,17 @@ button:active{transform:scale(.97)}
 .ptr.down .ring{opacity:.45;transform:scale(1)}
 .ptr b{position:absolute;left:16px;top:24px;white-space:nowrap;font:700 12px system-ui,sans-serif;color:#0b1220;background:var(--pc);border:1.5px solid #000;border-radius:11px;padding:2px 8px;direction:auto;unicode-bidi:plaintext}
 #myName{flex:0 1 170px}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.stage.drawing video,.stage.drawing canvas{cursor:none}.stage.kbd{outline:3px solid var(--acc2);outline-offset:-3px}
+.stage video,.stage canvas#cv{transition:transform .12s}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.tbar button{padding:7px 10px;min-width:40px}.tbar .sep{width:1px;height:26px;background:var(--card2)}
+.tbar button.on,.rot button.on{background:var(--acc);color:var(--onacc)}.tbar input[type=color]{width:40px;height:34px}
+#recBtn.rec{background:var(--bad);color:#fff}
+.clip{background:var(--card);border-radius:12px;padding:10px;margin:0 0 8px}.clip textarea{width:100%;resize:vertical}
+.tools button{font-size:18px}.trow{display:flex;gap:8px;align-items:center}.trow input[type=range]{flex:1;min-width:0}.trow .v{min-width:44px;text-align:end;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.rot{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.rot button{padding:6px 8px;font-size:13px}
+.keys{background:var(--card);border-radius:12px;padding:8px 12px;margin:6px 0}.keys summary{cursor:pointer;font-weight:600}
+.keys table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}.keys td{padding:4px 6px;border-top:1px solid var(--card2)}.keys kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace;white-space:nowrap}
 .stage .off{display:none}
 .stage .msg{position:absolute;inset:auto 0 0 0;padding:10px 14px;background:rgba(11,18,32,.82);color:#e2e8f0;font-size:14px}
 .stage .msg:empty{display:none}
@@ -64,11 +75,21 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
 <section data-tab="live">
  <div class="live">
   <div>
-   <div class="stage" id="stage"><video id="vid" muted playsinline autoplay disableremoteplayback></video><canvas id="cv" class="off"></canvas><div class="ptr" id="ptr"><span class="ring"></span><svg width="22" height="30" viewBox="0 0 22 30"><path d="M1.5 1.5v24l6.5-6 4.8 9.5 3.8-1.9-4.7-9.2h8.6z" fill="var(--pc)" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg><b id="ptrName"></b></div><div class="msg" id="vmsg"></div></div>
+   <div class="tbar" id="tbar">
+    <button class="sec on" id="modeCtl" data-tt="modeCtl">👆</button><button class="sec" id="modeDraw" data-tt="modeDraw">✏️</button><input type="color" id="inkC" value="#f43f5e" data-tt="inkColor"><button class="sec" id="inkClear" data-tt="inkClear">🧹</button>
+    <span class="sep"></span><button class="sec" id="kbdBtn" data-tt="kbd">⌨</button><button class="sec" id="clipToDev" data-tt="clipToDev">📋→</button><button class="sec" id="clipFromDev" data-tt="clipFromDev">📋←</button>
+    <span class="sep"></span><button class="sec" id="zoomOut" data-tt="zoomOut">－</button><span id="zoomV" class="mut">100%</span><button class="sec" id="zoomIn" data-tt="zoomIn">＋</button><button class="sec" id="zoom1" data-tt="zoom1">1:1</button>
+    <span class="sep"></span><button class="sec" id="recBtn"></button>
+   </div>
+   <div class="clip hide" id="clipBox"><textarea id="clipTxt" rows="3" maxlength="100000"></textarea>
+    <div class="bar" style="margin:6px 0 0"><button id="clipPaste" data-t="clipPaste"></button><button class="sec" id="clipSend" data-t="clipSend"></button><button class="sec" id="clipCopy" data-t="clipCopy"></button><span style="flex:1"></span><button class="sec" id="clipClose">✕</button></div></div>
+   <div class="stage" id="stage"><video id="vid" muted playsinline autoplay disableremoteplayback></video><canvas id="cv" class="off"></canvas><canvas id="ink"></canvas><div class="ptr" id="ptr"><span class="ring"></span><svg width="22" height="30" viewBox="0 0 22 30"><path d="M1.5 1.5v24l6.5-6 4.8 9.5 3.8-1.9-4.7-9.2h8.6z" fill="var(--pc)" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg><b id="ptrName"></b></div><div class="msg" id="vmsg"></div></div>
    <div class="bar"><span class="live-st" id="lst"></span><span style="flex:1"></span>
     <input type="text" id="myName" maxlength="32"><select id="qual"><option value="low"></option><option value="medium" selected></option><option value="high"></option></select>
     <button class="sec" id="askScreen" data-t="askScreen"></button><button class="sec" id="snapBtn" data-t="snapshot"></button><button class="sec" id="fs" data-t="fullscreen"></button></div>
-   <p class="mut" data-t="liveHint"></p><p class="mut" data-t="drm"></p>
+   <p class="mut" data-t="liveHint"></p>
+   <details id="keysHelp" class="keys"><summary data-t="keysTitle"></summary><div id="keysList"></div></details>
+   <p class="mut" data-t="drm"></p>
   </div>
   <div class="remote">
    <div class="grid3"><button class="danger" data-key="POWER">⏻</button><button class="sec" data-key="SETTINGS">⚙</button><button class="sec" data-key="MENU">☰</button></div>
@@ -82,6 +103,13 @@ progress{width:100%;height:14px}.hide{display:none!important}.mut{color:var(--mu
    <div class="grid4"><button data-key="VOLUME_DOWN">🔉</button><button data-key="VOLUME_UP">🔊</button><button data-key="DEL">⌫</button><button data-key="ENTER">⏎</button></div>
    <div class="bar" style="margin:0"><input type="text" id="txt" maxlength="500"><button id="sendTxt" data-t="send"></button></div>
    <button class="hide" id="enableCtl" data-t="enableControl"></button>
+   <h2 data-t="tools"></h2>
+   <div class="grid4 tools"><button class="sec" data-tool="notifications" data-tt="tNotif">🔔</button><button class="sec" data-tool="quickSettings" data-tt="tQuick">⚡</button><button class="sec" data-tool="splitScreen" data-tt="tSplit">◫</button><button class="sec" data-tool="screenshot" data-tt="tShot">📸</button>
+    <button class="sec" data-tool="lock" data-tt="tLock">🔒</button><button class="sec" data-tool="wake" data-tt="tWake">☀</button><button class="sec" data-tool="powerMenu" data-tt="tPower">⏻</button><button class="sec" data-tool="collapse" data-tt="tCollapse">⤒</button></div>
+   <div class="trow"><span title="" data-tt="volume">🔊</span><input type="range" id="volR" min="0" max="15" step="1"><span class="v" id="volV"></span></div>
+   <div class="trow"><span data-tt="brightness">☀</span><input type="range" id="briR" min="1" max="255" step="1"><span class="v" id="briV"></span><label class="mut" data-tt="autoBri"><input type="checkbox" id="briA"> A</label></div>
+   <div class="rot"><span data-tt="rotation">⟳</span><button class="sec" data-rot="auto">Auto</button><button class="sec" data-rot="0">0°</button><button class="sec" data-rot="1">90°</button><button class="sec" data-rot="2">180°</button><button class="sec" data-rot="3">270°</button></div>
+   <p class="mut" id="toolsNote" style="margin:0"></p>
    <h2 data-t="help"></h2>
    <div class="bar" style="margin:0"><input type="text" id="noteTxt" maxlength="500" data-tp="noteHint"><button id="noteSend" data-t="showMsg"></button></div>
    <div class="grid3"><button class="sec" data-quick="home" data-t="home"></button><button class="sec" data-quick="youtube">YouTube</button><button class="sec" data-quick="restart-agent" data-t="restartAgent"></button></div>
@@ -179,7 +207,7 @@ done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmO
  connecting:['جارٍ الاتصال…','Connecting…','Verbinde…'],sessEnded:['أنهى صاحب الجهاز هذه الجلسة. افتح البث من جديد إذا سمح لك.','The device owner ended this session. Open the live view again if they allow it.','Der Gerätebesitzer hat diese Sitzung beendet. Öffnen Sie das Live-Bild erneut, wenn er es erlaubt.'],waitConsent:['اضغط «ابدأ الآن» على شاشة الجهاز (مرة واحدة). إن كانت خدمة التحكم مفعّلة يُضغط تلقائياً.','Press "Start now" on the device screen (once). With control enabled it is pressed automatically.','„Jetzt starten“ am Gerät drücken (einmalig). Mit aktiver Steuerung geschieht das automatisch.'],
  askScreen:['طلب البث','Request screen','Bild anfordern'],fullscreen:['ملء الشاشة','Fullscreen','Vollbild'],quality:['الجودة','Quality','Qualität'],low:['منخفضة','Low','Niedrig'],medium:['متوسطة','Medium','Mittel'],high:['عالية','High','Hoch'],
  snapshot:['حفظ لقطة','Save picture','Bild speichern'],noControl:['التحكم غير مفعّل على الجهاز. فعّله من تبويب «الوكيل» أو من شاشة الجهاز.','Control is off on the device. Enable it in the Agent tab or on the device screen.','Steuerung am Gerät aus. Im Agent-Tab oder am Gerät aktivieren.'],
- enableControl:['تفعيل التحكم','Enable control','Steuerung aktivieren'],liveHint:['انقر على الصورة = نقرة على الجهاز، اسحب = سحب. لوحة المفاتيح: الأسهم، Enter = OK، Esc = رجوع، H = الرئيسية، مسافة = تشغيل/إيقاف.','Click = tap, drag = swipe. Keyboard: arrows, Enter = OK, Esc = back, H = home, Space = play/pause.','Klick = Tippen, Ziehen = Wischen. Tastatur: Pfeile, Enter = OK, Esc = Zurück, H = Home, Leertaste = Play/Pause.'],
+ enableControl:['تفعيل التحكم','Enable control','Steuerung aktivieren'],liveHint:['انقر = نقرة، اسحب = سحب، زر يمين = رجوع، عجلة = تمرير، Ctrl+عجلة = تكبير بإصبعين. كل الاختصارات بالأسفل (أو ?).','Click = tap, drag = swipe, right click = back, wheel = scroll, Ctrl+wheel = pinch. All shortcuts below (or ?).','Klick = Tippen, Ziehen = Wischen, Rechtsklick = Zurück, Rad = Scrollen, Strg+Rad = Zwei-Finger-Zoom. Alle Kürzel unten (oder ?).'],
  noMse:['هذا المتصفح لا يدعم تشغيل البث (MediaSource). استخدم Chrome أو Edge أو Firefox أو Safari حديث.','This browser cannot play the stream (no MediaSource). Use a recent Chrome, Edge, Firefox or Safari.','Dieser Browser kann den Stream nicht abspielen (kein MediaSource).'],
  control:['التحكم','Control','Steuerung'],
  samsung:['شاشة سامسونغ','Samsung TV','Samsung-TV'],tvWake:['تشغيل عبر الشبكة','Wake','Einschalten (LAN)'],tvSource:['المصدر','Source','Quelle'],tvLoadApps:['عرض تطبيقات الشاشة','Show TV apps','TV-Apps anzeigen'],
@@ -202,10 +230,32 @@ done:['تم','Done','Fertig'],fail:['فشل','Failed','Fehlgeschlagen'],confirmO
  lvl_apps:['مساعدة عن بعد: تحكم وتطبيقات.','Remote help: control and apps.','Fernhilfe: steuern und Apps.'],
  secHelper:['الحماية يديرها صاحب الجهاز فقط.','Security is managed by the device owner only.','Sicherheit verwaltet nur der Gerätebesitzer.'],
  setNow:['تعيين كلمة سر','Set a password','Passwort festlegen'],
- view:['مشاهدة فقط','View only','Nur ansehen'],myName:['اسمك على شاشة الجهاز','Your name on the device screen','Ihr Name auf dem Gerätebildschirm'],apps2:['تحكم وتطبيقات','Control and apps','Steuern und Apps']
+ view:['مشاهدة فقط','View only','Nur ansehen'],myName:['اسمك على شاشة الجهاز','Your name on the device screen','Ihr Name auf dem Gerätebildschirm'],
+ modeCtl:['وضع التحكم (نقر وسحب)','Control mode (tap and drag)','Steuermodus (Tippen und Ziehen)'],modeDraw:['رسم على شاشة الجهاز لإرشاد الشخص (D)','Draw on the device screen to guide the person (D)','Auf dem Gerätebildschirm zeichnen (D)'],
+ inkColor:['لون الرسم','Pen colour','Stiftfarbe'],inkClear:['مسح الرسم (C)','Clear drawing (C)','Zeichnung löschen (C)'],kbd:['كتابة مباشرة من لوحة المفاتيح (K، الخروج Shift+Esc)','Type straight from your keyboard (K, leave with Shift+Esc)','Direkt mit der Tastatur tippen (K, beenden mit Umschalt+Esc)'],
+ clipToDev:['نص من هذا الكمبيوتر إلى الجهاز (أو Ctrl+V على البث)','Text from this computer to the device (or Ctrl+V on the picture)','Text von diesem Computer zum Gerät (oder Strg+V aufs Bild)'],clipFromDev:['نص من الجهاز إلى هذا الكمبيوتر','Text from the device to this computer','Text vom Gerät zu diesem Computer'],
+ zoomOut:['تصغير العرض','Zoom out','Verkleinern'],zoomIn:['تكبير العرض (Alt+عجلة)','Zoom in (Alt+wheel)','Vergrößern (Alt+Rad)'],zoom1:['الحجم الأصلي','Actual size','Originalgröße'],record:['تسجيل','Record','Aufnehmen'],
+ clipPaste:['لصق في الحقل على الجهاز','Paste into the field on the device','Ins Feld am Gerät einfügen'],clipSend:['نسخ إلى حافظة الجهاز','Copy to the device clipboard','In die Gerät-Zwischenablage'],clipCopy:['نسخ هنا','Copy here','Hier kopieren'],
+ keysTitle:['الاختصارات والإيماءات','Shortcuts and gestures','Tastenkürzel und Gesten'],tools:['أدوات سريعة','Quick tools','Schnellwerkzeuge'],
+ tNotif:['الإشعارات (N)','Notifications (N)','Benachrichtigungen (N)'],tQuick:['الإعدادات السريعة (Q)','Quick settings (Q)','Schnelleinstellungen (Q)'],tSplit:['تقسيم الشاشة','Split screen','Geteilter Bildschirm'],tShot:['لقطة شاشة على الجهاز نفسه','Screenshot on the device itself','Screenshot auf dem Gerät'],
+ tLock:['قفل الشاشة (L)','Lock screen (L)','Bildschirm sperren (L)'],tWake:['إيقاظ الشاشة (W)','Wake the screen (W)','Bildschirm aufwecken (W)'],tPower:['قائمة الطاقة','Power menu','Ein/Aus-Menü'],tCollapse:['إغلاق الإشعارات','Close the notification shade','Benachrichtigungen schließen'],
+ volume:['الصوت','Volume','Lautstärke'],brightness:['السطوع','Brightness','Helligkeit'],autoBri:['سطوع تلقائي','Auto brightness','Auto-Helligkeit'],rotation:['تدوير الشاشة','Screen rotation','Bildschirmdrehung'],
+ kbdOn:['الكتابة المباشرة مفعّلة: كل ما تكتبه يذهب للجهاز (العربي يحتاج خدمة التحكم أو ADB). الخروج: Shift+Esc أو زر ⌨.','Direct typing is on: everything you type goes to the device. Leave with Shift+Esc or the ⌨ button.','Direkteingabe an: alles Getippte geht ans Gerät. Beenden mit Umschalt+Esc oder ⌨.'],
+ clipGot:['نص حافظة الجهاز','Device clipboard text','Text der Gerät-Zwischenablage'],clipField:['أندرويد يخفي الحافظة، فهذا نص الحقل المحدد على الجهاز','Android hides the clipboard, so this is the text of the focused field','Android verbirgt die Zwischenablage; das ist der Text des fokussierten Feldes'],copied:['نُسخ','Copied','Kopiert'],
+ needSetup:['السطوع والتدوير يحتاجان الإعداد لمرة واحدة من الكمبيوتر أو ADB على هذا الجهاز.','Brightness and rotation need the one-time setup from a computer or ADB on this device.','Helligkeit und Drehung brauchen die einmalige Einrichtung oder ADB.'],
+ recNo:['هذا المتصفح لا يستطيع تسجيل الفيديو، أو لا توجد صورة بعد.','This browser cannot record video, or there is no picture yet.','Dieser Browser kann nicht aufnehmen, oder es gibt noch kein Bild.'],apps2:['تحكم وتطبيقات','Control and apps','Steuern und Apps']
 };
 const t=k=>(I[k]||[k,k,k])[{ar:0,en:1,de:2}[lang]];const tr=o=>o[lang]||o.en;
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+document.querySelectorAll('[data-tt]').forEach(e=>{e.title=t(e.dataset.tt);e.setAttribute('aria-label',e.title)});
+document.getElementById('recBtn').textContent='⏺ '+t('record');
+{const K=[['Click','نقرة','tap','Tippen'],['Drag','سحب (مسار حر إذا كان منحنياً)','swipe (free-hand path when curved)','Wischen (freier Pfad, wenn gebogen)'],['Hold 0.6 s','ضغط مطوّل','long press','langes Drücken'],
+ ['Right click','رجوع','back','Zurück'],['Middle click','الرئيسية','home','Home'],['Wheel / Shift+Wheel','تمرير عمودي / أفقي','scroll / sideways','Scrollen / seitlich'],['Ctrl+Wheel, Shift+Drag','تكبير وتصغير بإصبعين على الجهاز','two-finger zoom on the device','Zwei-Finger-Zoom am Gerät'],
+ ['Alt+Wheel','تكبير العرض هنا (يتبع المؤشر)','zoom this view (follows the pointer)','diese Ansicht zoomen (folgt dem Zeiger)'],['Ctrl+V','لصق نص الكمبيوتر في الحقل على الجهاز','paste the computer text into the device field','Computertext ins Gerätefeld einfügen'],
+ ['← ↑ → ↓ Enter Esc','أسهم، OK، رجوع','arrows, OK, back','Pfeile, OK, Zurück'],['H / R / Space','الرئيسية / الأخيرة / تشغيل-إيقاف','home / recents / play-pause','Home / Zuletzt / Play-Pause'],['+ − M','الصوت / كتم','volume / mute','Lautstärke / stumm'],
+ ['N / Q','الإشعارات / الإعدادات السريعة','notifications / quick settings','Benachrichtigungen / Schnelleinstellungen'],['L / W','قفل / إيقاظ','lock / wake','Sperren / Aufwecken'],['K','كتابة مباشرة (Shift+Esc للخروج)','direct typing (Shift+Esc leaves)','Direkteingabe (Umschalt+Esc beendet)'],
+ ['D / C','وضع الرسم / مسح الرسم','draw mode / clear drawing','Zeichenmodus / löschen'],['S / V / F','لقطة / تسجيل فيديو / ملء الشاشة','picture / record video / fullscreen','Bild / Video aufnehmen / Vollbild'],['?','هذه القائمة','this list','diese Liste']];
+ const li={ar:1,en:2,de:3}[lang];document.getElementById('keysList').innerHTML='<table>'+K.map(r=>'<tr><td><kbd>'+r[0]+'</kbd></td><td>'+r[li]+'</td></tr>').join('')+'</table>'}
 const $=id=>document.getElementById(id);
 const q=p=>B+p+(T?(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T):'');
 async function api(p,opt){const r=await fetch(q(p),opt);if(r.status===401||r.status===423){location.reload();throw new Error(r.status===423?'paused':'login')}const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();if(!r.ok)throw new Error((b&&b.error)||b||r.status);return b}
@@ -218,7 +268,7 @@ const fmtB=n=>n>1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
 const tabs=['live','apps','device','asettings','shell','samsung','agent'];let cur='';
 function show(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
- if(k==='live')liveStart();else liveStop();
+ if(k==='live'){liveStart();loadTools()}else liveStop();
  if(k==='device')loadInfo();if(k==='apps'&&!apps.length)loadApps();if(k==='asettings'&&!sdata)loadS();if(k==='agent'&&!window._schema)loadAgent();if(k==='samsung')tvInfo()}
 tabs.forEach(k=>{const b=document.createElement('button');b.textContent=t(k);b.dataset.k=k;b.onclick=()=>show(k);$('tabs').appendChild(b)});
 
@@ -320,16 +370,128 @@ function ptrAt(e,isDown){const s=$('stage').getBoundingClientRect(),p=$('ptr');p
  p.style.transform='translate('+(e.clientX-s.left)+'px,'+(e.clientY-s.top)+'px)';const r=rel(e);if(r)ptrSend({type:'ptr',x:+r[0].toFixed(4),y:+r[1].toFixed(4),down:!!isDown})}
 for(const el of[vid,cv]){el.addEventListener('pointermove',e=>ptrAt(e,!!down));
  el.addEventListener('pointerleave',()=>{$('ptr').classList.remove('on');ptrQ=null;send({type:'ptr',hide:true})})}
-// pointer -> tap / swipe, in coordinates relative to the shown video (object-fit: contain)
+// ---- pointer -> gestures, in coordinates relative to the shown video (object-fit: contain)
 function rel(e){const r=sv().getBoundingClientRect(),vw=svW()||16,vh=svH()||9;const s=Math.min(r.width/vw,r.height/vh);
  const w=vw*s,h=vh*s,x0=r.left+(r.width-w)/2,y0=r.top+(r.height-h)/2;const x=(e.clientX-x0)/w,y=(e.clientY-y0)/h;return(x<0||y<0||x>1||y>1)?null:[x,y]}
-let down=null;
-for(const el of[vid,cv])el.addEventListener('pointerdown',e=>{down={p:rel(e),t:Date.now()};ptrAt(e,true);e.preventDefault()});
-for(const el of[vid,cv])el.addEventListener('pointerup',e=>{if(!down||!down.p)return;const p=rel(e)||down.p;const dt=Date.now()-down.t;
- const dx=Math.abs(p[0]-down.p[0]),dy=Math.abs(p[1]-down.p[1]);
- if(dx<0.01&&dy<0.01)input(dt>600?{swipeN:[p[0],p[1],p[0],p[1],dt]}:{tapN:p});else input({swipeN:[down.p[0],down.p[1],p[0],p[1],Math.min(Math.max(dt,80),1500)]});down=null;$('ptr').classList.remove('down')});
-const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK',h:'HOME',H:'HOME',' ':'MEDIA_PLAY_PAUSE','+':'VOLUME_UP','-':'VOLUME_DOWN',m:'VOLUME_MUTE'};
-document.addEventListener('keydown',e=>{if(cur!=='live')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=kmap[e.key];if(k){e.preventDefault();key(k)}});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),r4=v=>+v.toFixed(4);
+let down=null,mode='ctl';   // mode: ctl = control, draw = draw on the device screen
+// distance of the farthest point from the straight line start -> end (a curved drag is sent as a free-hand path)
+function bend(pts){const a=pts[0],b=pts[pts.length-1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1e-9;let m=0;for(const p of pts)m=Math.max(m,Math.abs((p[0]-a[0])*dy-(p[1]-a[1])*dx)/L);return m}
+function stagePt(e){const s=$('stage').getBoundingClientRect();return[e.clientX-s.left,e.clientY-s.top]}
+for(const el of[vid,cv]){
+ el.addEventListener('pointerdown',e=>{if(e.button!==0)return;const p=rel(e);down={p,t:Date.now(),pts:p?[p]:[],shift:e.shiftKey,sp:stagePt(e)};ptrAt(e,true);
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  if(mode==='draw'&&p){inkStart(down.sp);drawQ=[p];drawStart=true;flushDraw()}e.preventDefault()});
+ el.addEventListener('pointermove',e=>{if(!down)return;const p=rel(e);if(!p)return;down.pts.push(p);if(down.pts.length>400)down.pts.splice(1,1);
+  if(mode==='draw'){inkTo(stagePt(e));drawQ.push(p);if(Date.now()-drawT>40)flushDraw()}});
+ el.addEventListener('pointerup',e=>{if(!down||!down.p){down=null;return}const p=rel(e)||down.pts[down.pts.length-1]||down.p;const dt=Date.now()-down.t;
+  $('ptr').classList.remove('down');
+  if(mode==='draw'){flushDraw();down=null;return}
+  const dx=Math.abs(p[0]-down.p[0]),dy=Math.abs(p[1]-down.p[1]);
+  if(down.shift){   // Shift + drag up / down = two fingers apart / together (zoom in / out on the device)
+   const d=clamp(0.15+(down.p[1]-p[1]),0.03,0.45);input({pinchN:[r4(down.p[0]),r4(down.p[1]),0.15,r4(d),400]})}
+  else if(dx<0.01&&dy<0.01)input(dt>600?{swipeN:[p[0],p[1],p[0],p[1],dt]}:{tapN:p});
+  else if(down.pts.length>3&&bend(down.pts)>0.03)input({pathN:down.pts.map(q=>[r4(q[0]),r4(q[1])]),ms:clamp(dt,100,8000)});
+  else input({swipeN:[down.p[0],down.p[1],p[0],p[1],clamp(dt,80,1500)]});
+  down=null});
+ el.addEventListener('contextmenu',e=>{e.preventDefault();key('BACK')});   // right click = back
+ el.addEventListener('auxclick',e=>{if(e.button===1){e.preventDefault();key('HOME')}});   // middle click = home
+ el.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+}
+// wheel = scroll on the device, Shift = sideways, Ctrl = pinch zoom on the device, Alt = zoom this view
+let wheelAcc=[0,0],wheelAt=null,wheelTm=null,pinchT=0;
+$('stage').addEventListener('wheel',e=>{e.preventDefault();
+ if(e.altKey){zoomBy(e.deltaY<0?1.25:0.8,e);return}
+ const p=rel(e);if(!p)return;
+ if(e.ctrlKey||e.metaKey){if(Date.now()-pinchT<350)return;pinchT=Date.now();const zin=e.deltaY<0;input({pinchN:[r4(p[0]),r4(p[1]),zin?0.08:0.25,zin?0.25:0.08,300]});return}
+ const k=e.deltaMode===1?40:e.deltaMode===2?800:1;let dx=e.deltaX*k,dy=e.deltaY*k;if(e.shiftKey&&!dx){dx=dy;dy=0}
+ wheelAcc[0]+=dx;wheelAcc[1]+=dy;wheelAt=p;clearTimeout(wheelTm);wheelTm=setTimeout(()=>{const[ax,ay]=wheelAcc;wheelAcc=[0,0];const q=wheelAt;
+  const mx=clamp(ax*0.0015,-0.6,0.6),my=clamp(ay*0.0015,-0.6,0.6);
+  input({swipeN:[r4(q[0]),r4(q[1]),r4(clamp(q[0]-mx,0,1)),r4(clamp(q[1]-my,0,1)),180]})},90)},{passive:false});
+
+// ---- view zoom (this page only): the zoomed picture follows the pointer
+let zoom=1;
+function zoomBy(f,e){zoom=clamp(Math.round(zoom*f*100)/100,1,4);if(zoom<1.05)zoom=1;
+ if(e){const s=$('stage').getBoundingClientRect();zoomOrigin(((e.clientX-s.left)/s.width*100),((e.clientY-s.top)/s.height*100))}
+ for(const el of[vid,cv])el.style.transform=zoom>1?'scale('+zoom+')':'';$('zoomV').textContent=Math.round(zoom*100)+'%'}
+function zoomOrigin(x,y){for(const el of[vid,cv])el.style.transformOrigin=x.toFixed(1)+'% '+y.toFixed(1)+'%'}
+$('stage').addEventListener('pointermove',e=>{if(zoom>1&&!down){const s=$('stage').getBoundingClientRect();zoomOrigin((e.clientX-s.left)/s.width*100,(e.clientY-s.top)/s.height*100)}});
+$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(0.8);$('zoom1').onclick=()=>{zoom=1;zoomBy(1)};
+
+// ---- drawing on the device screen (to guide the person there); the strokes fade after a few seconds
+let drawQ=[],drawT=0,drawStart=false;const ink=$('ink'),ictx=ink.getContext('2d');let inkStrokes=[],inkCur=null;
+function flushDraw(){if(!drawQ.length)return;send({type:'draw',pts:drawQ.map(q=>[r4(q[0]),r4(q[1])]),c:$('inkC').value,start:drawStart});drawStart=false;drawQ=[drawQ[drawQ.length-1]];drawT=Date.now()}
+function inkStart(p){inkCur={c:$('inkC').value,pts:[p],t:Date.now()};inkStrokes.push(inkCur);inkLoop()}
+function inkTo(p){if(inkCur){inkCur.pts.push(p);inkCur.t=Date.now()}}
+let inkRaf=0;
+function inkLoop(){if(inkRaf)return;const step=()=>{const s=$('stage');if(ink.width!==s.clientWidth||ink.height!==s.clientHeight){ink.width=s.clientWidth;ink.height=s.clientHeight}
+ ictx.clearRect(0,0,ink.width,ink.height);const now=Date.now();inkStrokes=inkStrokes.filter(k=>now-k.t<7200);
+ for(const k of inkStrokes){const a=now-k.t<6000?1:1-(now-k.t-6000)/1200;ictx.globalAlpha=Math.max(0,a);ictx.lineCap=ictx.lineJoin='round';
+  for(const[w,c]of[[7,'rgba(0,0,0,.5)'],[4,k.c]]){ictx.lineWidth=w;ictx.strokeStyle=c;ictx.beginPath();k.pts.forEach((p,i)=>i?ictx.lineTo(p[0],p[1]):ictx.moveTo(p[0],p[1]));ictx.stroke()}}
+ ictx.globalAlpha=1;inkRaf=inkStrokes.length?requestAnimationFrame(step):0};inkRaf=requestAnimationFrame(step)}
+function setMode(m){mode=m;$('modeCtl').classList.toggle('on',m==='ctl');$('modeDraw').classList.toggle('on',m==='draw');$('stage').classList.toggle('drawing',m==='draw')}
+$('modeCtl').onclick=()=>setMode('ctl');$('modeDraw').onclick=()=>setMode(mode==='draw'?'ctl':'draw');
+$('inkClear').onclick=()=>{inkStrokes=[];send({type:'drawClear'})};
+
+// ---- typing straight from the computer keyboard (Arabic too, through the control service)
+let kbd=false,tbuf='',ttm=null;
+function setKbd(v){kbd=v;$('kbdBtn').classList.toggle('on',v);$('stage').classList.toggle('kbd',v);st(v?t('kbdOn'):'')}
+$('kbdBtn').onclick=()=>setKbd(!kbd);
+function flushText(){clearTimeout(ttm);if(tbuf){input({text:tbuf});tbuf=''}}
+const kbdMap={Backspace:'DEL',Delete:'FORWARD_DEL',Enter:'ENTER',Tab:'TAB',Escape:'BACK',ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Home:'MOVE_HOME',End:'MOVE_END',PageUp:'PAGE_UP',PageDown:'PAGE_DOWN'};
+// shortcuts while typing is off (the remote keys + tools)
+const kmap={ArrowUp:'DPAD_UP',ArrowDown:'DPAD_DOWN',ArrowLeft:'DPAD_LEFT',ArrowRight:'DPAD_RIGHT',Enter:'DPAD_CENTER',Escape:'BACK',Backspace:'BACK',h:'HOME',H:'HOME',' ':'MEDIA_PLAY_PAUSE','+':'VOLUME_UP','-':'VOLUME_DOWN',m:'VOLUME_MUTE',r:'APP_SWITCH',R:'APP_SWITCH'};
+const kfun={n:()=>tool('notifications'),q:()=>tool('quickSettings'),k:()=>setKbd(true),d:()=>setMode(mode==='draw'?'ctl':'draw'),f:()=>$('fs').click(),s:()=>$('snapBtn').click(),v:()=>$('recBtn').click(),c:()=>$('inkClear').click(),'?':()=>{$('keysHelp').open=!$('keysHelp').open},l:()=>tool('lock'),w:()=>tool('wake')};
+document.addEventListener('keydown',e=>{if(cur!=='live')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+ if(kbd){
+  if(e.ctrlKey||e.metaKey){if(e.key==='v'||e.key==='c'||e.key==='a'||e.key==='x'){if(e.key==='a'){e.preventDefault();flushText();input({key:'MOVE_HOME'});}return}return}
+  if(e.key==='Escape'&&e.shiftKey){e.preventDefault();setKbd(false);return}
+  if(e.key.length===1&&!e.altKey){e.preventDefault();tbuf+=e.key;clearTimeout(ttm);ttm=setTimeout(flushText,70);return}
+  const k=kbdMap[e.key];if(k){e.preventDefault();flushText();key(k)}return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const f=kfun[e.key.toLowerCase()]||kfun[e.key];if(f&&!kmap[e.key]){e.preventDefault();f();return}
+ const k=kmap[e.key];if(k){e.preventDefault();key(k)}});
+// Ctrl+V on the live view pastes the computer's clipboard into the focused field on the device (works on plain http too)
+document.addEventListener('paste',e=>{if(cur!=='live')return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;const v=e.clipboardData&&e.clipboardData.getData('text');
+ if(v){e.preventDefault();flushText();act(()=>post('/api/clipboard',{text:v,paste:true}))}});
+
+// ---- clipboard dialog: computer -> device and device -> computer
+function clipOpen(text){$('clipBox').classList.remove('hide');$('clipTxt').value=text||'';$('clipTxt').focus()}
+$('clipToDev').onclick=async()=>{let v='';try{if(navigator.clipboard&&isSecureContext)v=await navigator.clipboard.readText()}catch(_){}clipOpen(v)};
+$('clipFromDev').onclick=async()=>{const r=await act(()=>api('/api/clipboard'));if(r&&r.ok){clipOpen(r.text);st('✓ '+t(r.from==='field'?'clipField':'clipGot'))}};
+$('clipSend').onclick=()=>act(()=>post('/api/clipboard',{text:$('clipTxt').value,paste:false}));
+$('clipPaste').onclick=()=>act(()=>post('/api/clipboard',{text:$('clipTxt').value,paste:true}));
+$('clipCopy').onclick=()=>{const a=$('clipTxt');a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(a.value).catch(()=>{});st('✓ '+t('copied'))};
+$('clipClose').onclick=()=>$('clipBox').classList.add('hide');
+
+// ---- quick tools: volume, brightness, rotation, notifications, lock / wake ...
+const tool=(a,o)=>act(()=>post('/api/tools',Object.assign({action:a},o||{}))).then(r=>{if(r)setTimeout(loadTools,400);return r});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>tool(b.dataset.tool));
+document.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>tool('rotate',{value:b.dataset.rot}));
+let toolsBusy=0;
+async function loadTools(){if(Date.now()-toolsBusy<1500)return;try{const s=await api('/api/tools');
+ $('volR').max=s.volume.max;$('volR').value=s.volume.cur;$('volV').textContent=s.volume.cur+'/'+s.volume.max;
+ if(s.brightness.cur>=0){$('briR').value=s.brightness.cur;$('briV').textContent=Math.round(s.brightness.cur/2.55)+'%'}$('briA').checked=s.brightness.auto;
+ document.querySelectorAll('[data-rot]').forEach(b=>b.classList.toggle('on',s.rotation.auto?b.dataset.rot==='auto':b.dataset.rot===String(s.rotation.user)));
+ $('toolsNote').textContent=s.can.system?'':t('needSetup')}catch(_){}}
+let volTm,briTm;
+$('volR').oninput=()=>{toolsBusy=Date.now();$('volV').textContent=$('volR').value+'/'+$('volR').max;clearTimeout(volTm);volTm=setTimeout(()=>tool('volume',{value:+$('volR').value}),150)};
+$('briR').oninput=()=>{toolsBusy=Date.now();$('briV').textContent=Math.round($('briR').value/2.55)+'%';clearTimeout(briTm);briTm=setTimeout(()=>tool('brightness',{value:+$('briR').value}),200)};
+$('briA').onchange=()=>tool('autoBrightness',{on:$('briA').checked});
+
+// ---- recording the live view to a video file on this computer (WebM), from a canvas copy of the picture
+let rec=null,recT0=0,recTm=null;
+$('recBtn').onclick=()=>{if(rec){rec.stop();return}
+ if(!window.MediaRecorder||!svW()){st('✗ '+t('recNo'),true);return}
+ const c=document.createElement('canvas');c.width=svW();c.height=svH();const g=c.getContext('2d');let on=true;
+ const draw=()=>{if(!on)return;if(c.width!==svW()&&svW()){c.width=svW();c.height=svH()}g.drawImage(sv(),0,0,c.width,c.height);requestAnimationFrame(draw)};draw();
+ const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+ const chunks=[];rec=new MediaRecorder(c.captureStream(30),mt?{mimeType:mt,videoBitsPerSecond:6e6}:{});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{on=false;clearInterval(recTm);const b=new Blob(chunks,{type:rec.mimeType||'video/webm'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='screen-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+(String(rec.mimeType).includes('mp4')?'.mp4':'.webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  rec=null;$('recBtn').classList.remove('rec');$('recBtn').textContent='⏺ '+t('record')};
+ rec.start(1000);recT0=Date.now();$('recBtn').classList.add('rec');
+ recTm=setInterval(()=>{const s=Math.floor((Date.now()-recT0)/1000);$('recBtn').textContent='⏹ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500)};
 
 // Samsung TV (bridge through this agent)
 async function tvInfo(){try{const d=await api('/api/samsung');

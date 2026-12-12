@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0
+Much stronger control tools in the live view (Moh's choice "full package"):
+- Gestures: mouse wheel scrolls the device (Shift = sideways), right click = Back, middle click = Home, a curved drag is sent as a free-hand path (patterns, drawing apps), hold 0.6 s = long press, Ctrl+wheel or Shift+drag = two-finger pinch zoom on the device (needs the control service).
+- Direct typing (⌨, key K): everything typed on the computer keyboard goes to the device, including Arabic (control service; without it, through the clipboard + paste key over ADB). Backspace, Delete, Enter, Tab, arrows, Home/End work. Leave with Shift+Esc.
+- Clipboard: Ctrl+V on the picture pastes the computer's text into the focused field on the device (works on plain http). 📋→ sends any text to the device clipboard or pastes it; 📋← brings the device clipboard (or, where Android hides it, the selected text of the focused field) to the computer.
+- Quick tools: notifications, quick settings, split screen, screenshot on the device, lock, wake, power menu, close shade; volume slider; brightness slider + auto; rotation auto / 0° / 90° / 180° / 270°. Brightness and rotation use the WRITE_SETTINGS grant (now part of the one-time setup) or ADB. New API `/api/tools`, `/api/clipboard` (helpers: control level).
+- Draw on the device screen (✏️, key D): strokes in your colour appear over any app on the device to guide the person there and fade after 6 s; 🧹 clears. Allowed for view-only helpers too.
+- Record the live view to a video file on the computer (⏺, key V; WebM/MP4 from the browser). Zoom the view up to 400 % (＋/－, Alt+wheel), the zoomed picture follows the pointer.
+- Shortcut list under the picture (key ?): N notifications, Q quick settings, L lock, W wake, R recents, S picture, F fullscreen, C clear drawing.
+
 ## 0.13.0
 - New pointer in the live view: instead of the plain "+", a coloured arrow with the name of the browser that controls ("Chrome · Windows" by default, or your own name: field next to the quality selector, kept in the browser). It shows a ring while the button is held.
 - The same arrow and name appear over the device's own screen (overlay window, never takes touches), so the person in front of the device sees who controls and where. Every browser gets its own colour (from the name). Taps and swipes show a short ripple. It hides after 4 s without movement and when the mouse leaves the picture. View-only helpers can point too ("look here"); it changes nothing on the device. Setting `showPointer` (on). Needs the overlay grant of the one-time setup.

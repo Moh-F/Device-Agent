@@ -469,6 +469,9 @@ object LanServer {
                             // pointer position: also for view-only helpers ("look here"), it changes nothing on the device
                             o.optString("type") == "ptr" -> if (o.optBoolean("hide")) Pointer.hide(watch)
                                 else Pointer.move(watch, label(), o.optDouble("x"), o.optDouble("y"), o.optBoolean("down"))
+                            // drawing on the device screen to guide the person: also for view-only helpers, changes nothing
+                            o.optString("type") == "draw" -> o.optJSONArray("pts")?.let { Annotate.draw(watch, it, o.optString("c"), o.optBoolean("start")) }
+                            o.optString("type") == "drawClear" -> Annotate.clear(if (o.optBoolean("all")) null else watch)
                             !canInput -> text(JSONObject().put("type", "input").put("ok", false).put("error", "view only"))
                             else -> {
                                 o.optJSONArray("tapN")?.takeIf { it.length() == 2 }?.let { Pointer.click(watch, label(), it.optDouble(0), it.optDouble(1)) }

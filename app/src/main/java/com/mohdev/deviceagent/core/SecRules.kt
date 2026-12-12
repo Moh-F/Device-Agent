@@ -97,8 +97,8 @@ object SecRules {
 
     private val viewGet = setOf("/", "/jmuxer.js", "/api/me", "/api/info", "/api/apps", "/api/app/icon", "/api/screenshot",
         "/api/schema", "/api/settings", "/api/license", "/api/samsung", "/ws")
-    private val controlGet = setOf("/api/log", "/stream")
-    private val controlPost = setOf("/api/input", "/api/quick", "/api/message", "/api/control", "/api/samsung", "/api/power")
+    private val controlGet = setOf("/api/log", "/stream", "/api/tools", "/api/clipboard")
+    private val controlPost = setOf("/api/input", "/api/quick", "/api/message", "/api/control", "/api/samsung", "/api/power", "/api/tools", "/api/clipboard")
     private val appsGet = setOf("/api/android-settings", "/download")
     private val appsPost = setOf("/api/app", "/api/install", "/api/android-settings")   // "/api/install" = DeviceApi.INSTALL_PATH
 
