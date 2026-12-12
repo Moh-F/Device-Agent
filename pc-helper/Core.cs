@@ -95,7 +95,8 @@ namespace DeviceAgent.PcHelper
         /// <summary>A file name from a helper that is safe to create in the downloads folder.</summary>
         public static string SafeName(string name)
         {
-            name = Path.GetFileName((name ?? "").Replace('/', '_').Replace('\\', '_'));
+            name = name ?? "";
+            name = name.Substring(name.LastIndexOfAny(new[] { '/', '\\' }) + 1); // drop any folder part
             foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
             name = name.Trim().TrimEnd('.');
             if (name.Length == 0 || name.StartsWith(".")) name = "file" + name;
