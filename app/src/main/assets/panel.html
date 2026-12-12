@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:none}
 /* own pointer: coloured arrow with this browser's name (the same arrow + name is drawn on the device's screen) */
 .ptr{position:absolute;left:0;top:0;pointer-events:none;z-index:3;display:none;will-change:transform}
-.ptr.on{display:block}.ptr svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.ptr.on{display:block}.ptr.on.dev{visibility:hidden}.ptr svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .ptr .ring{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:var(--pc);opacity:0;transform:scale(.4);transition:opacity .15s,transform .15s}
 .ptr.down .ring{opacity:.45;transform:scale(1)}
 .ptr b{position:absolute;left:16px;top:24px;white-space:nowrap;font:700 12px system-ui,sans-serif;color:#0b1220;background:var(--pc);border:1.5px solid #000;border-radius:11px;padding:2px 8px;direction:auto;unicode-bidi:plaintext}
@@ -366,7 +366,9 @@ paintPtr();
 let ptrT=0,ptrQ=null;
 function ptrSend(o){ptrQ=o;const now=Date.now();if(now-ptrT<50)return;ptrT=now;send(ptrQ);ptrQ=null}
 setInterval(()=>{if(ptrQ&&Date.now()-ptrT>=50){ptrT=Date.now();send(ptrQ);ptrQ=null}},60);
-function ptrAt(e,isDown){const s=$('stage').getBoundingClientRect(),p=$('ptr');p.classList.add('on');p.classList.toggle('down',!!isDown);
+// one arrow only: while the device draws it (and the picture is live) the stream already shows it, so hide ours
+const devPtr=()=>!!(live&&live.ptrDevice&&lastFps>0);
+function ptrAt(e,isDown){const s=$('stage').getBoundingClientRect(),p=$('ptr');p.classList.add('on');p.classList.toggle('dev',devPtr());p.classList.toggle('down',!!isDown);
  p.style.transform='translate('+(e.clientX-s.left)+'px,'+(e.clientY-s.top)+'px)';const r=rel(e);if(r)ptrSend({type:'ptr',x:+r[0].toFixed(4),y:+r[1].toFixed(4),down:!!isDown})}
 for(const el of[vid,cv]){el.addEventListener('pointermove',e=>ptrAt(e,!!down));
  el.addEventListener('pointerleave',()=>{$('ptr').classList.remove('on');ptrQ=null;send({type:'ptr',hide:true})})}

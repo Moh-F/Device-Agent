@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.1
+- One pointer only: the arrow drawn over the device screen is also captured in the live stream, so the page showed two arrows close together. Now the page hides its own arrow while the device draws it and the picture is live (status `ptrDevice`); the page's arrow comes back by itself when the device cannot draw it (no overlay grant, `showPointer` off, or no picture yet). Taps still use the exact mouse position.
+
 ## 0.14.0
 Much stronger control tools in the live view (Moh's choice "full package"):
 - Gestures: mouse wheel scrolls the device (Shift = sideways), right click = Back, middle click = Home, a curved drag is sent as a free-hand path (patterns, drawing apps), hold 0.6 s = long press, Ctrl+wheel or Shift+drag = two-finger pinch zoom on the device (needs the control service).

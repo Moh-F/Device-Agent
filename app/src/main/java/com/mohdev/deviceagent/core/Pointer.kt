@@ -31,6 +31,9 @@ object Pointer {
 
     fun init(ctx: Context) { app = ctx.applicationContext }
 
+    /** True when the arrow can be drawn over this device's screen; the page then hides its own (one arrow only). */
+    fun available() = enabled()
+
     private fun enabled() = ::app.isInitialized && Settings.bool("showPointer") &&
         (Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(app))
 

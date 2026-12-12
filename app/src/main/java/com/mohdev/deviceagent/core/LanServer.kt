@@ -437,7 +437,7 @@ object LanServer {
         fun status() = JSONObject().put("type", "status").put("screen", ScreenStream.state.name.lowercase())
             .put("w", ScreenStream.width).put("h", ScreenStream.height).put("realW", ScreenStream.realW).put("realH", ScreenStream.realH)
             .put("control", Control.serviceOn).put("adb", DeviceShell.state.name.lowercase()).put("error", ScreenStream.lastError)
-            .put("quality", Settings.str("streamQuality"))
+            .put("quality", Settings.str("streamQuality")).put("ptrDevice", Pointer.available())
         text(status().put("screen", st.name.lowercase()))
         val writer = pool.submit(Runnable {
             var lastStatus = 0L
@@ -464,7 +464,7 @@ object LanServer {
                             o.optString("type") == "hello" -> {
                                 name = Pointer.cleanName(o.optString("name"))
                                 if (name.isNotEmpty()) Security.watchRename(watch, if (who.startsWith("relay")) "$name (relay)" else name)
-                                text(JSONObject().put("type", "hello").put("canInput", canInput).put("color", String.format("#%06X", Pointer.colorFor(label()) and 0xFFFFFF)))
+                                text(JSONObject().put("type", "hello").put("canInput", canInput).put("ptrDevice", Pointer.available()).put("color", String.format("#%06X", Pointer.colorFor(label()) and 0xFFFFFF)))
                             }
                             // pointer position: also for view-only helpers ("look here"), it changes nothing on the device
                             o.optString("type") == "ptr" -> if (o.optBoolean("hide")) Pointer.hide(watch)
