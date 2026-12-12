@@ -32,8 +32,11 @@ button:active{transform:scale(.97)}
 /* live */
 .live{display:grid;grid-template-columns:1fr 290px;gap:14px;align-items:start}
 @media (max-width:860px){.live{grid-template-columns:1fr}}
-.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;touch-action:none;user-select:none}
-.stage video,.stage canvas{width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair}
+/* the stage takes the device's own shape (--ar = width/height, set from the stream), at most 80 % of the window high */
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:var(--ar,1.7778);width:min(100%,calc(80vh * var(--ar,1.7778)));margin-inline:auto;touch-action:none;user-select:none}
+.stage:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+/* absolute: a canvas / video in a grid cell grew to its full pixel size and the stage cut most of it off */
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair}
 .stage .off{display:none}
 .stage .msg{position:absolute;inset:auto 0 0 0;padding:10px 14px;background:rgba(11,18,32,.82);color:#e2e8f0;font-size:14px}
 .stage .msg:empty{display:none}
@@ -237,13 +240,15 @@ if(WC){vid.classList.add('off');cv.classList.remove('off');cx=cv.getContext('2d'
 function spsCodec(u){for(let i=0;i+6<u.length;i++){if(u[i]===0&&u[i+1]===0&&u[i+2]===1&&(u[i+3]&31)===7){const h=x=>x.toString(16).padStart(2,'0');return'avc1.'+h(u[i+4])+h(u[i+5])+h(u[i+6])}}return null}
 function wcFeed(key,data,dur){
  if(!dec||dec.state==='closed'){if(!key)return;const c=spsCodec(data);if(!c)return;
-  dec=new VideoDecoder({output:fr=>{if(cv.width!==fr.displayWidth||cv.height!==fr.displayHeight){cv.width=fr.displayWidth;cv.height=fr.displayHeight}cx.drawImage(fr,0,0);fr.close()},
+  dec=new VideoDecoder({output:fr=>{if(cv.width!==fr.displayWidth||cv.height!==fr.displayHeight){cv.width=fr.displayWidth;cv.height=fr.displayHeight;shape(cv.width,cv.height)}cx.drawImage(fr,0,0);fr.close()},
    error:()=>{try{dec.close()}catch(_){}dec=null;wcNeedKey=true;send({type:'keyframe'})}});
   dec.configure({codec:c,optimizeForLatency:true});wcNeedKey=false}
  if(!key&&(wcNeedKey||dec.decodeQueueSize>4)){if(!wcNeedKey){wcNeedKey=true;send({type:'keyframe'})}return}
  if(key)wcNeedKey=false;
  dec.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp:wcTs,duration:dur*1000,data}));wcTs+=dur*1000}
 ['low','medium','high'].forEach((v,i)=>$('qual').options[i].textContent=t('quality')+': '+t(v));
+function shape(w,h){if(w>0&&h>0)$('stage').style.setProperty('--ar',(w/h).toFixed(4))}
+vid.addEventListener('resize',()=>shape(vid.videoWidth,vid.videoHeight));
 function vmsg(m){$('vmsg').textContent=m||''}
 function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false}
 function liveStart(){wantLive=true;if(ws)return;
@@ -257,7 +262,7 @@ function liveStart(){wantLive=true;if(ws)return;
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+q('/ws'));ws.binaryType='arraybuffer';
  ws.onmessage=e=>{
   if(typeof e.data==='string'){const o=JSON.parse(e.data);
-   if(o.type==='status'){live=o;if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
+   if(o.type==='status'){live=o;if(o.w&&o.h)shape(o.w,o.h);if(o.quality&&document.activeElement!==$('qual'))$('qual').value=o.quality;$('lst').textContent=t('screenSt')+': '+o.screen+(o.w?' · '+o.w+'×'+o.h:'')+' · '+lastFps+' fps · '+t('control')+': '+(o.control?'✓':'✗')+' · ADB: '+o.adb;
     $('enableCtl').classList.toggle('hide',!!o.control);
     if(o.screen==='waiting_consent')vmsg(t('waitConsent'));else if(o.screen==='off'&&o.error)vmsg(o.error);else if(frames>0)vmsg('')}
    else if(o.type==='ended'){wantLive=false;clearTimeout(retry);vmsg('⛔ '+t('sessEnded'))}
