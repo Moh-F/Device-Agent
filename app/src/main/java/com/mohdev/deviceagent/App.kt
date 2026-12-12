@@ -28,6 +28,7 @@ class App : Application() {
         SamsungTv.init(this)
         Provision.init(this)
         Notice.init(this)
+        com.mohdev.deviceagent.core.Pointer.init(this)
         com.mohdev.deviceagent.core.Access.init(filesDir)
         com.mohdev.deviceagent.core.Security.init(this)
         com.mohdev.deviceagent.core.Share.init(this)

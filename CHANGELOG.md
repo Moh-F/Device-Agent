@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+- New pointer in the live view: instead of the plain "+", a coloured arrow with the name of the browser that controls ("Chrome · Windows" by default, or your own name: field next to the quality selector, kept in the browser). It shows a ring while the button is held.
+- The same arrow and name appear over the device's own screen (overlay window, never takes touches), so the person in front of the device sees who controls and where. Every browser gets its own colour (from the name). Taps and swipes show a short ripple. It hides after 4 s without movement and when the mouse leaves the picture. View-only helpers can point too ("look here"); it changes nothing on the device. Setting `showPointer` (on). Needs the overlay grant of the one-time setup.
+- The red "Screen shared" badge now shows the browser's name instead of its address.
+
 ## 0.12.0
 - "⏹ End this session" (red button on the home screen, shown only while someone is connected, plus "End session" in the notification): ends only the current session. Everyone watching or controlling right now is disconnected, their page says "the device owner ended this session" and stops reconnecting by itself; helpers let in over the internet lose their link (one-off help ends; with "always available" the code stays and new requests are asked again). The link, the password and later access stay as they are. No PIN needed. Written to the security log.
 - "Stop all sharing" stays as the stronger option, now labelled "(until resumed)".
