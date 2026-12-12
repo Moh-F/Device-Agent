@@ -51,6 +51,21 @@ jobs:
       - name: Deploy
         run: npx wrangler deploy 2>&1 | tee deploy.log
 
+      - name: TURN for strict networks (one time, Cloudflare Realtime)
+        # Creates a TURN key once and stores it as two Worker secrets, so the share page stays direct and fast behind
+        # firewalls that block WebRTC. Needs the token to allow "Calls"/Realtime; otherwise only a warning.
+        run: |
+          if npx wrangler secret list 2>/dev/null | grep -q '"TURN_KEY_ID"'; then echo "TURN already configured"; exit 0; fi
+          r=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/calls/turn_keys" -d '{"name":"device-agent-relay"}' || true)
+          if [ "$(echo "$r" | jq -r '.success' 2>/dev/null)" != "true" ]; then
+            echo "::warning::No TURN key: this API token may not create Realtime TURN keys ($(echo "$r" | jq -c '[.errors[]?.message]' 2>/dev/null)). Sharing still works (direct, or through the relay)."
+            exit 0
+          fi
+          echo "$r" | jq -r '.result.uid' | npx wrangler secret put TURN_KEY_ID >/dev/null
+          echo "$r" | jq -r '.result.key' | npx wrangler secret put TURN_KEY_API_TOKEN >/dev/null
+          echo "TURN key created and stored as Worker secrets."
+
       - name: End-to-end check on the live relay
         run: |
           URL=$(grep -o 'https://[a-z0-9.-]*workers.dev' deploy.log | head -1)

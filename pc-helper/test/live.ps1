@@ -56,6 +56,12 @@ try {
   $ex = $b.Left + [Math]::Round(0.25 * ($b.Width - 1)); $ey = $b.Top + [Math]::Round(0.75 * ($b.Height - 1))
   Ok (([Math]::Abs($c.X - $ex) -le 2) -and ([Math]::Abs($c.Y - $ey) -le 2)) "move lands on the right pixel (got $c, want $ex,$ey)"
 
+  Send $ws '{"t":"clipset","text":"hello from CI ✓"}'
+  Start-Sleep -Milliseconds 300
+  Send $ws '{"t":"clipget"}'
+  $r = Recv $ws
+  Ok ($r -match 'hello from CI') "clipboard set and read back while in control ($r)"
+
   Send $ws '{"t":"ctl","on":false}'
   Send $ws '{"k":"move","x":0.9,"y":0.1}'
   Start-Sleep -Milliseconds 400
