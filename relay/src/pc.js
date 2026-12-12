@@ -39,6 +39,10 @@ small{color:var(--mut)}a{color:var(--acc)}
 <div class="row"><button id="copy" class="sec" data-t="copyLink"></button><button id="stop" class="bad" data-t="stop"></button></div>
 <small data-t="tell"></small></div>
 <div id="list"></div>
+<div id="tools" class="item" style="display:none"><b data-t="toolsT"></b>
+<div class="row"><button class="sec" id="sendFile" data-t="sendFile"></button><input type="file" id="fileIn" multiple hidden><button class="sec" id="sendClip" data-t="sendClip"></button><button class="sec" id="switchScr" data-t="switchScr"></button></div>
+<small data-t="dropHint"></small></div>
+<div id="inbox"></div>
 <div id="ctlBox" class="item"><b data-t="ctlTitle"></b><div id="ctlSt"></div></div>
 <div id="chatBox" class="item" style="display:none"><b data-t="msgs"></b><div id="chat"></div></div>
 <div id="st" aria-live="polite"></div>
@@ -49,6 +53,16 @@ if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang
 const I={title:['مشاركة شاشة هذا الكمبيوتر','Share this computer\\'s screen','Bildschirm dieses Computers teilen'],
 intro:['يرى المساعد شاشتك فقط بعد موافقتك. يمكنك الإيقاف في أي لحظة.','A helper sees your screen only after you allow it. You can stop at any moment.','Ein Helfer sieht deinen Bildschirm erst nach deiner Zustimmung. Du kannst jederzeit beenden.'],
 pcName:['اسم هذا الكمبيوتر (يراه المساعد)','This computer\\'s name (the helper sees it)','Name dieses Computers (sieht der Helfer)'],
+toolsT:['أدوات','Tools','Werkzeuge'],sendFile:['📁 إرسال ملف للمساعد','📁 Send a file to the helper','📁 Datei an Helfer senden'],
+sendClip:['📋 إرسال الحافظة','📋 Send clipboard','📋 Zwischenablage senden'],switchScr:['🖥 تبديل الشاشة','🖥 Switch screen','🖥 Bildschirm wechseln'],
+dropHint:['أو اسحب ملفاً وأفلته على هذه الصفحة.','Or drop a file on this page.','Oder eine Datei auf diese Seite ziehen.'],
+fileFrom:['أرسل ملفاً:','sent a file:','hat eine Datei gesendet:'],save:['حفظ','Save','Speichern'],dismiss:['تجاهل','Dismiss','Verwerfen'],
+clipFrom:['أرسل نصاً للحافظة:','sent text for the clipboard:','hat Text für die Zwischenablage gesendet:'],copy:['نسخ','Copy','Kopieren'],
+clipSet:['وُضع في حافظة الكمبيوتر ✓','put on the computer clipboard ✓','in die Zwischenablage gelegt ✓'],
+clipAsk:['يطلب نص حافظتك','asks for your clipboard text','bittet um deine Zwischenablage'],sendIt:['إرسال','Send','Senden'],
+scrAsk:['يطلب عرض شاشة أخرى','asks to show another screen','bittet um einen anderen Bildschirm'],choose:['اختيار','Choose','Auswählen'],
+recording:['يسجّل الجلسة','is recording the session','nimmt die Sitzung auf'],sending:['جارٍ الإرسال','Sending','Sende'],sent:['أُرسل ✓','Sent ✓','Gesendet ✓'],
+tooBig:['الملف أكبر من 500 MB.','The file is larger than 500 MB.','Die Datei ist größer als 500 MB.'],
 pointing:['يؤشّر','is pointing','zeigt'],
 start:['بدء المشاركة','Start sharing','Freigabe starten'],yourCode:['رمز الدعم','Support code','Support-Code'],
 copyLink:['نسخ الرابط','Copy link','Link kopieren'],copied:['تم النسخ','Copied','Kopiert'],stop:['⛔ إيقاف كل المشاركة','⛔ Stop all sharing','⛔ Alle Freigaben beenden'],
@@ -91,7 +105,23 @@ const asks=new Map();   // join id -> {name, from}
 const helpers=new Map();// sid -> {name, ctl:false}
 const peers=new Map();  // ch -> {sid, pc, jpeg:false, timer}
 function sendWs(o){if(ws&&ws.readyState===1)ws.send(typeof o==='string'||o instanceof Uint8Array?o:JSON.stringify(o))}
-function toViewer(ch,o){sendWs({t:'wtext',ch,d:JSON.stringify(o)})}
+function toViewer(ch,o){const p=peers.get(ch);if(p&&p.dc&&p.dc.readyState==='open'&&o.t!=='hello'&&o.t!=='offer'&&o.t!=='ice'){p.dc.send(JSON.stringify(o));return}sendWs({t:'wtext',ch,d:JSON.stringify(o)})}
+// ---------------------------------------------------------------- files (both ways, in chunks, the owner saves by hand)
+const FILE_MAX=500*1024*1024,CHUNK=48*1024,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function waitRoom(ch){for(;;){const p=peers.get(ch);if(!p)throw new Error('gone');const busy=p.dc&&p.dc.readyState==='open'?p.dc.bufferedAmount>4e6:(ws&&ws.bufferedAmount>1e6);if(!busy)return;await sleep(20)}}
+async function sendFileTo(ch,file,prog){const id=Math.random().toString(36).slice(2,10);toViewer(ch,{t:'file',id,name:file.name,size:file.size,mime:file.type||''});
+ for(let o=0;o<file.size;o+=CHUNK){await waitRoom(ch);toViewer(ch,{t:'chunk',id,d:b64(await file.slice(o,o+CHUNK).arrayBuffer())});prog(Math.min(1,(o+CHUNK)/file.size))}
+ toViewer(ch,{t:'fileend',id})}
+const incoming=new Map();
+function inboxItem(html,onBuild){const d=document.createElement('div');d.className='item ask';d.innerHTML=html;$('inbox').prepend(d);onBuild&&onBuild(d);return d}
+function fmtSize(n){return n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB'}
+async function sendFiles(files){
+ const chs=[...peers.keys()];if(!chs.length)return;
+ for(const f of files){if(f.size>FILE_MAX){st('tooBig','err');continue}
+  const it=inboxItem('📁 <b>'+esc(f.name)+'</b> <small>'+fmtSize(f.size)+'</small> · <span class="pr">'+t('sending')+'</span>');
+  try{for(const ch of chs)await sendFileTo(ch,f,x=>it.querySelector('.pr').textContent=t('sending')+' '+Math.round(x*100)+'%');it.querySelector('.pr').textContent=t('sent');it.className='item'}catch(e){it.remove()}}}
 function notify(text){try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Device Agent',{body:text})}catch(e){}}
 
 $('start').onclick=async()=>{
@@ -110,6 +140,11 @@ $('start').onclick=async()=>{
 };
 $('copy').onclick=async()=>{const u=location.origin+'/?code='+sess.code;try{await navigator.clipboard.writeText(u);st('copied','okc')}catch(e){prompt('',u)}};
 $('stop').onclick=()=>stopAll();
+$('sendFile').onclick=()=>$('fileIn').click();$('fileIn').onchange=()=>{sendFiles([...$('fileIn').files]);$('fileIn').value=''};
+$('switchScr').onclick=()=>switchScreen();
+$('sendClip').onclick=()=>navigator.clipboard.readText().then(text=>{for(const ch of peers.keys())toViewer(ch,{t:'clip',text:String(text).slice(0,100000)});st('sent','okc')},()=>{});
+document.addEventListener('dragover',e=>{if(peers.size){e.preventDefault()}});
+document.addEventListener('drop',e=>{if(!peers.size)return;e.preventDefault();sendFiles([...e.dataTransfer.files])});
 window.addEventListener('beforeunload',e=>{if(sess&&!stopping){e.preventDefault();e.returnValue=t('leave');return t('leave')}});
 window.addEventListener('pagehide',()=>{if(sess)stopAll()});
 
@@ -159,6 +194,25 @@ function applyQuality(p){const q=QUALITY[p.q]||QUALITY.sharp;
   prm.degradationPreference=q.deg;s.setParameters(prm).catch(()=>{})}}
 function fromViewer(ch,d){
  const p=peers.get(ch);if(!p)return;
+ const who=()=>{const h=helpers.get(p.sid);return h?h.name:t('anon')};
+ if(d.t==='file'&&d.id){if(+d.size>FILE_MAX)return;incoming.set(d.id,{name:String(d.name||'file').slice(0,200),size:+d.size||0,mime:String(d.mime||''),parts:[],got:0,from:who()});return}
+ if(d.t==='chunk'){const f=incoming.get(d.id);if(!f)return;const u=unb64(d.d);f.got+=u.length;if(f.got>FILE_MAX){incoming.delete(d.id);return}f.parts.push(u);return}
+ if(d.t==='fileend'){const f=incoming.get(d.id);if(!f)return;incoming.delete(d.id);
+  const url=URL.createObjectURL(new Blob(f.parts,{type:f.mime||'application/octet-stream'}));
+  inboxItem('<b>'+esc(f.from)+'</b> '+t('fileFrom')+' 📁 <b>'+esc(f.name)+'</b> <small>'+fmtSize(f.got)+'</small><div class="row"><a class="btnl" download></a><button class="sec x">'+t('dismiss')+'</button></div>',el=>{
+   const a=el.querySelector('a');a.href=url;a.download=f.name;a.textContent='💾 '+t('save');a.style.cssText='padding:10px 14px;border-radius:12px;background:var(--acc);color:#04202a;font-weight:700;text-decoration:none';
+   el.querySelector('.x').onclick=()=>{URL.revokeObjectURL(url);el.remove()}});notify(f.from+' '+t('fileFrom')+' '+f.name);return}
+ if(d.t==='clip'&&typeof d.text==='string'){const h=helpers.get(p.sid);const text=d.text.slice(0,100000);
+  if(h&&h.ctl&&ctlOk){ctlSend({t:'clipset',text});st('');inboxItem('<b>'+esc(who())+'</b> '+t('clipSet'),el=>setTimeout(()=>el.remove(),4000));return}
+  inboxItem('<b>'+esc(who())+'</b> '+t('clipFrom')+'<pre style="white-space:pre-wrap;max-height:120px;overflow:auto;background:#0b1020;padding:8px;border-radius:8px">'+esc(text.slice(0,2000))+'</pre><div class="row"><button class="cp">'+t('copy')+'</button><button class="sec x">'+t('dismiss')+'</button></div>',el=>{
+   el.querySelector('.cp').onclick=()=>{navigator.clipboard.writeText(text).then(()=>el.remove(),()=>prompt('',text))};el.querySelector('.x').onclick=()=>el.remove()});return}
+ if(d.t==='clipget'){const h=helpers.get(p.sid);
+  if(h&&h.ctl&&ctlOk){ctlClipWait=ch;ctlSend({t:'clipget'});return}
+  inboxItem('<b>'+esc(who())+'</b> '+t('clipAsk')+'<div class="row"><button class="cp">'+t('sendIt')+'</button><button class="sec x">'+t('deny')+'</button></div>',el=>{
+   el.querySelector('.cp').onclick=()=>{navigator.clipboard.readText().then(text=>{toViewer(ch,{t:'clip',text:String(text).slice(0,100000)});el.remove()},()=>el.remove())};el.querySelector('.x').onclick=()=>el.remove()});return}
+ if(d.t==='switch'){inboxItem('<b>'+esc(who())+'</b> '+t('scrAsk')+'<div class="row"><button class="cp">'+t('choose')+'</button><button class="sec x">'+t('dismiss')+'</button></div>',el=>{
+   el.querySelector('.cp').onclick=()=>{el.remove();switchScreen()};el.querySelector('.x').onclick=()=>el.remove()});notify(who()+' '+t('scrAsk'));return}
+ if(d.t==='rec'){p.rec=!!d.on;render();if(p.rec)notify(who()+' '+t('recording'));return}
  if(d.t==='who'){const h=helpers.get(p.sid);if(h){h.dev=String(d.dev||'').slice(0,40);render()}return}
  if(d.t==='quality'&&QUALITY[d.q]){p.q=d.q;applyQuality(p);return}
  if(d.t==='ptr'){const h=helpers.get(p.sid);if(h)ctlSend({t:'ptr',x:+d.x,y:+d.y,hide:!!d.hide,name:h.name,color:colorOf(h.name)});return}
@@ -169,6 +223,13 @@ function fromViewer(ch,d){
   $('chatBox').style.display='block';const div=document.createElement('div');div.innerHTML='<b>'+esc(n)+':</b> '+esc(String(d.text).slice(0,500));$('chat').appendChild(div);$('chat').scrollTop=1e9;notify(n+': '+d.text)}
  else if(d.t==='in'){const h=helpers.get(p.sid);if(h&&h.ctl)ctlSend(d.e)}
 }
+// ---------------------------------------------------------------- another screen / window, without dropping the helpers
+async function switchScreen(){
+ let ns;try{ns=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60,max:60},cursor:'always'},audio:true,selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',monitorTypeSurfaces:'include'})}catch(e){return}
+ const nv=ns.getVideoTracks()[0];nv.contentHint='detail';nv.addEventListener('ended',()=>{if(stream===ns)stopAll()});
+ for(const [,p] of peers){if(p.jpeg)continue;for(const snd of p.pc.getSenders()){if(!snd.track)continue;const tr=snd.track.kind==='video'?nv:ns.getAudioTracks()[0];if(tr)snd.replaceTrack(tr).catch(()=>{})}applyQuality(p)}
+ const old=stream;stream=ns;if(vid)vid.srcObject=ns;if(old)for(const tr of old.getTracks())tr.stop();
+ ctlScreen();for(const [sid,h] of helpers)if(h.ctl&&surface()!=='monitor')setCtl(sid,false);render()}
 // ---------------------------------------------------------------- JPEG fallback (no direct path, no TURN)
 let vid=null,cv=null;
 function startJpeg(ch){
@@ -193,16 +254,17 @@ function stopAll(){
  for(const ch of [...peers.keys()])closePeer(ch);
  sendWs({t:'end'});setTimeout(()=>{try{ws&&ws.close(1000)}catch(e){}},300);
  stopTracks();ctlSend({k:'release'});try{ctl&&ctl.close()}catch(e){}ctl=null;ctlOk=false;
- sess=null;asks.clear();helpers.clear();
+ sess=null;asks.clear();helpers.clear();incoming.clear();$('inbox').innerHTML='';
  $('start').style.display='';$('codeBox').style.display='none';st('stopped');render();
 }
 // ---------------------------------------------------------------- Windows helper (mouse and keyboard), optional
-let ctl=null,ctlOk=false,ctlT=0;
+let ctl=null,ctlOk=false,ctlT=0,ctlClipWait=null;
 function ctlConnect(){
  clearTimeout(ctlT);if(!sess)return;
  let s;try{s=new WebSocket('ws://127.0.0.1:8767/ctl')}catch(e){ctlRetry();return}
  s.onopen=()=>{s.send(JSON.stringify({t:'hello',origin:location.origin}))};
  s.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.t==='ready'){ctl=s;ctlOk=true;ctlScreen();render()}
+  if(m.t==='clip'&&ctlClipWait!=null){toViewer(ctlClipWait,{t:'clip',text:String(m.text||'').slice(0,100000)});ctlClipWait=null}
   if(m.t==='ctl'&&!m.on){for(const [sid,h] of helpers)if(h.ctl)setCtl(sid,false)}};
  s.onclose=()=>{if(ctl===s){ctl=null;ctlOk=false;for(const [sid,h] of helpers)if(h.ctl)setCtl(sid,false);render()}ctlRetry()};
  s.onerror=()=>{};
@@ -228,7 +290,9 @@ function render(){
  list.querySelectorAll('[data-deny]').forEach(b=>b.onclick=()=>{const id=+b.dataset.deny;asks.delete(id);sendWs({t:'deny',id});render()});
  list.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>revoke(b.dataset.rev));
  list.querySelectorAll('[data-ctl]').forEach(b=>b.onclick=()=>{const x=helpers.get(b.dataset.ctl);setCtl(b.dataset.ctl,!(x&&x.ctl))});
- $('bar').style.display=watching.length?'block':'none';$('barT').textContent=t('shared')+' '+watching.join('، ');
+ const recs=[];for(const [,p] of peers)if(p.rec){const h=helpers.get(p.sid);if(h)recs.push(h.name)}
+ $('bar').style.display=watching.length?'block':'none';$('barT').textContent=t('shared')+' '+watching.join('، ')+(recs.length?' · ⏺ '+recs.join('، ')+' '+t('recording'):'');
+ $('tools').style.display=watching.length?'block':'none';
  document.title=(watching.length?'🔴 ':'')+'Device Agent · '+t('title');
  $('ctlBox').style.display=sess?'block':'none';$('ctlSt').innerHTML=esc(ctlOk?(surface()==='monitor'?t('ctlOn'):t('ctlWhole')):t('ctlOff'))+(ctlOk?'':' <a href="/pc/helper">'+esc(t('download'))+'</a>');
  if(sess&&!watching.length&&!asks.size)st('waitHelper');else if(sess)st('');
