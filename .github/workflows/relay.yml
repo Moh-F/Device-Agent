@@ -55,15 +55,29 @@ jobs:
         # Creates a TURN key once and stores it as two Worker secrets, so the share page stays direct and fast behind
         # firewalls that block WebRTC. Needs the token to allow "Calls"/Realtime; otherwise only a warning.
         run: |
-          if npx wrangler secret list 2>/dev/null | grep -q '"TURN_KEY_ID"'; then echo "TURN already configured"; exit 0; fi
+          URL=$(grep -o 'https://[a-z0-9.-]*workers.dev' deploy.log | head -1)
+          turn_state() { s=$(curl -fsS -X POST "$URL/v1/session" || true); [ -n "$s" ] || { echo down; return; }
+            curl -fsS -X POST "$URL/v1/ice" -H 'content-type: application/json' -d "$(echo "$s" | jq -c '{code,key}')" | jq -r '.turn // "?"'; }
+          for i in 1 2 3 4 5 6; do curl -fsS "$URL/health" >/dev/null && break; sleep 10; done
+          st=$(turn_state); echo "TURN now: $st"
+          if [ "$st" = ok ]; then exit 0; fi
           r=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/calls/turn_keys" -d '{"name":"device-agent-relay"}' || true)
           if [ "$(echo "$r" | jq -r '.success' 2>/dev/null)" != "true" ]; then
             echo "::warning::No TURN key: this API token may not create Realtime TURN keys ($(echo "$r" | jq -c '[.errors[]?.message]' 2>/dev/null)). Sharing still works (direct, or through the relay)."
             exit 0
           fi
-          echo "$r" | jq -r '.result.uid' | npx wrangler secret put TURN_KEY_ID >/dev/null
-          echo "$r" | jq -r '.result.key' | npx wrangler secret put TURN_KEY_API_TOKEN >/dev/null
+          echo "TURN key answer fields: $(echo "$r" | jq -c '.result|keys')"
+          id=$(echo "$r" | jq -r '.result.uid // .result.id // empty'); key=$(echo "$r" | jq -r '.result.key // .result.secret // empty')
+          echo "::add-mask::$key"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://rtc.live.cloudflare.com/v1/turn/keys/$id/credentials/generate-ice-servers" \
+            -H "Authorization: Bearer $key" -H 'content-type: application/json' -d '{"ttl":60}')
+          echo "New TURN key test: HTTP $code"
+          if [ "$code" != 201 ] && [ "$code" != 200 ]; then echo "::warning::The new TURN key does not work yet (HTTP $code); deleted, not stored."
+            curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/calls/turn_keys/$id"; exit 0; fi
+          printf '%s' "$id" | npx wrangler secret put TURN_KEY_ID >/dev/null
+          printf '%s' "$key" | npx wrangler secret put TURN_KEY_API_TOKEN >/dev/null
+          sleep 15; echo "TURN after storing: $(turn_state)"
           echo "TURN key created and stored as Worker secrets."
 
       - name: End-to-end check on the live relay
