@@ -237,6 +237,9 @@ object Security {
         return id
     }
 
+    /** The browser told us its name ("Moh · Chrome"): the badge shows it instead of the bare address. */
+    fun watchRename(id: Long, who: String) { if (watchers.containsKey(id)) { watchers[id] = who; updateBadge() } }
+
     fun watchEnd(id: Long) { watchers.remove(id); updateBadge() }
 
     fun watching(): Boolean = watchers.isNotEmpty()

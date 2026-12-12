@@ -430,6 +430,8 @@ object LanServer {
         val st = ScreenStream.join(viewer)
         AppLog.i("live", "viewer joined (${ScreenStream.viewerCount()})")
         val watch = Security.watchStart(who)
+        var name = ""   // the browser's own name ("Moh · Chrome"), sent with "hello"; shown with the pointer on the device
+        fun label() = name.ifEmpty { who }
         val ender: () -> Unit = { runCatching { text(JSONObject().put("type", "ended")) }; viewer.closed = true; runCatching { sock.close() } }
         liveEnders += ender
         fun status() = JSONObject().put("type", "status").put("screen", ScreenStream.state.name.lowercase())
@@ -459,8 +461,18 @@ object LanServer {
                             o.has("quality") -> { val q = o.optString("quality"); main.post { Settings.set("streamQuality", q); ScreenStream.restart() } }
                             o.optString("type") == "keyframe" -> ScreenStream.requestKeyFrame()
                             o.optString("type") == "consent" -> ScreenStream.requestConsent()
+                            o.optString("type") == "hello" -> {
+                                name = Pointer.cleanName(o.optString("name"))
+                                if (name.isNotEmpty()) Security.watchRename(watch, if (who.startsWith("relay")) "$name (relay)" else name)
+                                text(JSONObject().put("type", "hello").put("canInput", canInput).put("color", String.format("#%06X", Pointer.colorFor(label()) and 0xFFFFFF)))
+                            }
+                            // pointer position: also for view-only helpers ("look here"), it changes nothing on the device
+                            o.optString("type") == "ptr" -> if (o.optBoolean("hide")) Pointer.hide(watch)
+                                else Pointer.move(watch, label(), o.optDouble("x"), o.optDouble("y"), o.optBoolean("down"))
                             !canInput -> text(JSONObject().put("type", "input").put("ok", false).put("error", "view only"))
                             else -> {
+                                o.optJSONArray("tapN")?.takeIf { it.length() == 2 }?.let { Pointer.click(watch, label(), it.optDouble(0), it.optDouble(1)) }
+                                o.optJSONArray("swipeN")?.takeIf { it.length() == 5 }?.let { Pointer.click(watch, label(), it.optDouble(2), it.optDouble(3)) }
                                 val r = Control.input(o)
                                 text(JSONObject().put("type", "input").put("ok", r.ok).put("via", r.via).put("error", r.msg))
                             }
@@ -472,6 +484,7 @@ object LanServer {
         } finally {
             ScreenStream.leave(viewer)
             Security.watchEnd(watch)
+            Pointer.hide(watch)
             longSocks -= sock
             liveEnders -= ender
             writer.cancel(true)

@@ -76,6 +76,7 @@ object Schema {
                 "apps" to Tri("تحكم وتطبيقات", "Control and apps", "Steuern und Apps"))),
         FInt("trustDays", gHelpers, Tri("مدة «السماح دائماً»", "\"Always allow\" lasts", "„Immer erlauben“ gilt"), 30, 1, 365, 1, " d"),
         FBool("shareBadge", gHelpers, Tri("علامة «الشاشة مشاركة» أثناء المشاهدة", "\"Screen shared\" badge while watched", "Hinweis „Bildschirm geteilt“ beim Zusehen"), true),
+        FBool("showPointer", gHelpers, Tri("إظهار مؤشر المتحكم واسمه على الشاشة", "Show the controller's pointer and name on screen", "Zeiger und Namen des Steuernden anzeigen"), true),
 
         // Appearance
         FChoice("preset", gColors, Tri("نمط جاهز (يغيّر الألوان)", "Preset (sets the colors)", "Vorlage (setzt Farben)"), "midnight", presets),
@@ -177,6 +178,7 @@ object Settings {
             "language" -> if (!fromSystem) applyLocale()
             "gateway" -> Gateway.sync()
             "shareBadge" -> Security.updateBadge()
+            "showPointer" -> if (v != "true") Pointer.hideAll()
         }
         return true
     }

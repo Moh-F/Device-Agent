@@ -50,7 +50,7 @@ Helpers never reach token, security, settings changes, shell, ADB, setup or rela
 | POST | `/api/input` | `{"key":"HOME"\|26,"long"}` / `{"text"}` / `{"tap":[x,y]}` / `{"tapN":[0..1,0..1]}` / `{"swipe":[x1,y1,x2,y2,ms]}` / `{"swipeN":[...]}` | ADB if available, else accessibility service |
 | GET | `/api/screenshot` | | PNG |
 | POST | `/api/power` | `{"action":"sleep\|wake\|toggle\|reboot"}` | |
-| WS | `/ws` | | Live view + control. Out: binary `[1 key / 2 delta][u32 duration ms][H.264 Annex-B]`, JSON `{"type":"status",...}`. In: JSON input as `/api/input`, `{"quality":"low\|medium\|high"}`, `{"type":"keyframe"}`, `{"type":"consent"}` |
+| WS | `/ws` | | Live view + control. Out: binary `[1 key / 2 delta][u32 duration ms][H.264 Annex-B]`, JSON `{"type":"status",...}`. In: JSON input as `/api/input`, `{"quality":"low\|medium\|high"}`, `{"type":"keyframe"}`, `{"type":"consent"}`, `{"type":"hello","name":"Moh · Chrome"}` (answer `{"type":"hello","canInput":true,"color":"#22D3EE"}`), `{"type":"ptr","x":0..1,"y":0..1,"down":false}` / `{"type":"ptr","hide":true}` (pointer with name over the device screen, allowed for view-only too) |
 | POST | `/api/control` | `{"action":"enable\|screen-consent\|screen-stop"}` | Control service / screen capture |
 | GET | `/jmuxer.js` | | MSE muxer used by the page (MIT, see docs/third-party) |
 | POST | `/api/shell` | `{"cmd"}` | Only when the agent setting "allowShell" is on |
