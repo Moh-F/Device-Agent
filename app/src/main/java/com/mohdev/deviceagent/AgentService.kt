@@ -65,6 +65,10 @@ class AgentService : Service() {
             b.setContentText(LanServer.address())
             val stop = PendingIntent.getService(this, 1, Intent(this, AgentService::class.java).setAction(ACTION_STOP_SHARE),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val end = PendingIntent.getService(this, 2, Intent(this, AgentService::class.java).setAction(ACTION_END_SESSION),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            @Suppress("DEPRECATION")
+            b.addAction(Notification.Action.Builder(0, ShareText.endShort.get(lang), end).build())
             @Suppress("DEPRECATION")
             b.addAction(Notification.Action.Builder(0, ShareText.stopShort.get(lang), stop).build())
         }
@@ -73,6 +77,7 @@ class AgentService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_SHARE) { Share.stopAll("notification"); return START_STICKY }
+        if (intent?.action == ACTION_END_SESSION) { Share.endSession("notification"); return START_STICKY }
         Provision.autoRun()   // one-time hands-free setup (screen without dialog, control service) where self-ADB works
         Control.enableSelfIfPermitted(auto = true)
         return START_STICKY
@@ -92,6 +97,7 @@ class AgentService : Service() {
     companion object {
         private const val CHANNEL = "agent"
         private const val ACTION_STOP_SHARE = "com.mohdev.deviceagent.STOP_SHARE"
+        private const val ACTION_END_SESSION = "com.mohdev.deviceagent.END_SESSION"
 
         /** Starts or stops the service to match the "lanServer" setting. */
         fun sync(ctx: Context) {
