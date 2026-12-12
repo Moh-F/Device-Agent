@@ -9,7 +9,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>DeviceAgent-PcHelper</AssemblyName>
     <RootNamespace>DeviceAgent.PcHelper</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
     <Product>Device Agent PC Helper</Product>
     <Company>Moh-F</Company>
     <Copyright>Copyright (c) 2026 Moh-F. All rights reserved.</Copyright>
@@ -20,5 +20,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 </Project>

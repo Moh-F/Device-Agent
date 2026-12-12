@@ -95,3 +95,4 @@ jobs:
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
           node test/pc.e2e.mjs "$URL"
+          node test/pc-unattended.e2e.mjs "$URL"

@@ -124,10 +124,34 @@ async function sendFiles(files){
   try{for(const ch of chs)await sendFileTo(ch,f,x=>it.querySelector('.pr').textContent=t('sending')+' '+Math.round(x*100)+'%');it.querySelector('.pr').textContent=t('sent');it.className='item'}catch(e){it.remove()}}}
 function notify(text){try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Device Agent',{body:text})}catch(e){}}
 
+const CAPTURE={video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60,max:60},cursor:'always'},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
+  selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',monitorTypeSurfaces:'include'};
+// ---------------------------------------------------------------- permanent access: started by PC Helper in its own hidden browser
+// The URL carries #u=<code>.<key> (the part after # never reaches a server). Helpers need the permanent-access password,
+// checked here against the PBKDF2 hash the helper app keeps; nobody has to sit at the computer.
+const U=(location.hash.match(/^#u=(\\d{9})\\.([A-Za-z0-9_-]{32})$/)||[]);
+const unattended=!!U[1];let uCfg=null,uFails=0,uLockUntil=0;const autoCtl=new Set();
+async function pbkdf2Hex(pw,saltHex,iter){const salt=new Uint8Array(saltHex.match(/../g).map(h=>parseInt(h,16)));
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function sameHex(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+async function uJoin(m){
+ if(!uCfg||Date.now()<uLockUntil||!m.pw){sendWs({t:'deny',id:m.id,why:'pw'});return}
+ let good=false;try{good=sameHex(await pbkdf2Hex(String(m.pw),uCfg.salt,uCfg.iter),uCfg.hash)}catch(e){}
+ if(!good){if(++uFails>=5){uLockUntil=Date.now()+5*60000;uFails=0}sendWs({t:'deny',id:m.id,why:'pw'});return}
+ uFails=0;if(uCfg.control)autoCtl.add(m.id);sendWs({t:'allow',id:m.id})}
+async function startUnattended(){
+ document.body.classList.add('unattended');$('start').style.display='none';
+ if(!uCfg){setTimeout(startUnattended,1000);return}  // waits for the helper app (it sends the password hash)
+ if(!stream){try{stream=await navigator.mediaDevices.getDisplayMedia(CAPTURE);stream.getVideoTracks()[0].contentHint='detail'}catch(e){setTimeout(startUnattended,5000);return}
+  stream.getVideoTracks()[0].addEventListener('ended',()=>{ctlSend({t:'unattended-stopped'});stopAll(true)})}
+ sess={code:U[1],key:U[2]};
+ try{const r=await (await fetch('/v1/ice',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:sess.code,key:sess.key})})).json();if(r.iceServers)ice=r.iceServers}catch(e){}
+ $('codeBox').style.display='block';$('code').textContent=sess.code.replace(/(\\d{3})(?=\\d)/g,'$1 ');$('stop').style.display='none';
+ stopping=false;connect();render()}
 $('start').onclick=async()=>{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){st('noApi','err');return}
- try{stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60,max:60},cursor:'always'},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
-  selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',monitorTypeSurfaces:'include'});
+ try{stream=await navigator.mediaDevices.getDisplayMedia(CAPTURE);
   stream.getVideoTracks()[0].contentHint='detail'}
  catch(e){st('cancelled','err');return}
  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
@@ -145,23 +169,23 @@ $('switchScr').onclick=()=>switchScreen();
 $('sendClip').onclick=()=>navigator.clipboard.readText().then(text=>{for(const ch of peers.keys())toViewer(ch,{t:'clip',text:String(text).slice(0,100000)});st('sent','okc')},()=>{});
 document.addEventListener('dragover',e=>{if(peers.size){e.preventDefault()}});
 document.addEventListener('drop',e=>{if(!peers.size)return;e.preventDefault();sendFiles([...e.dataTransfer.files])});
-window.addEventListener('beforeunload',e=>{if(sess&&!stopping){e.preventDefault();e.returnValue=t('leave');return t('leave')}});
-window.addEventListener('pagehide',()=>{if(sess)stopAll()});
+window.addEventListener('beforeunload',e=>{if(sess&&!stopping&&!unattended){e.preventDefault();e.returnValue=t('leave');return t('leave')}});
+window.addEventListener('pagehide',()=>{if(sess)stopAll(unattended)});
 
 function connect(){
- ws=new WebSocket(wsOrigin+'/v1/agent/'+sess.code+'?kind=pc&key='+encodeURIComponent(sess.key));ws.binaryType='arraybuffer';
+ ws=new WebSocket(wsOrigin+'/v1/agent/'+sess.code+'?kind=pc'+(unattended?'&persist=1':'')+'&key='+encodeURIComponent(sess.key));ws.binaryType='arraybuffer';
  ws.onopen=()=>{retries=0;clearInterval(pingT);pingT=setInterval(()=>sendWs('{"t":"ping"}'),25000)};
  ws.onmessage=ev=>{if(typeof ev.data!=='string')return;let m;try{m=JSON.parse(ev.data)}catch(e){return}onMsg(m)};
  ws.onclose=ev=>{clearInterval(pingT);for(const ch of [...peers.keys()])closePeer(ch);
   if(stopping||!sess)return;
-  if(ev.code===4000||ev.code===4001||retries>=5){stopAll();return}
-  retries++;st('lost','err');setTimeout(()=>{if(!stopping&&sess)connect()},1500*retries)};
+  if(ev.code===4000||ev.code===4001||(!unattended&&retries>=5)){if(unattended&&ev.code!==4000)ctlSend({t:'unattended-expired'});stopAll(unattended);return}
+  retries++;st('lost','err');setTimeout(()=>{if(!stopping&&sess)connect()},Math.min(60000,1500*retries))};
 }
 function onMsg(m){
  switch(m.t){
-  case 'join':asks.set(m.id,{name:m.name||t('anon'),from:m.from||''});notify(m.name+' '+t('wants'));render();break;
+  case 'join':if(unattended){uJoin(m);break}asks.set(m.id,{name:m.name||t('anon'),from:m.from||''});notify(m.name+' '+t('wants'));render();break;
   case 'left':asks.delete(m.id);render();break;
-  case 'granted':helpers.set(m.sid,{name:m.name||t('anon'),ctl:false,dev:''});render();break;
+  case 'granted':helpers.set(m.sid,{name:m.name||t('anon'),ctl:false,dev:'',auto:autoCtl.delete(m.id)});render();break;
   case 'wsopen':openPeer(m.ch,m.sid);break;
   case 'wtext':{let d;try{d=JSON.parse(m.d)}catch(e){return}fromViewer(m.ch,d);break}
   case 'wclose':closePeer(m.ch);render();break;
@@ -178,6 +202,7 @@ function openPeer(ch,sid){
  pc.onicecandidate=e=>{if(e.candidate)toViewer(ch,{t:'ice',c:e.candidate})};
  pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){p.mode='p2p';applyQuality(p);render()}
   if(pc.connectionState==='failed')startJpeg(ch)};
+ if(helpers.get(sid).auto&&ctlOk&&!helpers.get(sid).ctl)setTimeout(()=>setCtl(sid,true),0);
  toViewer(ch,{t:'hello',ice,name:helpers.get(sid).name,pc:pcName(),color:colorOf(helpers.get(sid).name),ctl:helpers.get(sid).ctl&&ctlOk});
  pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>toViewer(ch,{t:'offer',sdp:pc.localDescription})).catch(()=>startJpeg(ch));
  render();
@@ -195,6 +220,7 @@ function applyQuality(p){const q=QUALITY[p.q]||QUALITY.sharp;
 function fromViewer(ch,d){
  const p=peers.get(ch);if(!p)return;
  const who=()=>{const h=helpers.get(p.sid);return h?h.name:t('anon')};
+ if(unattended&&(d.t==='file'||d.t==='chunk'||d.t==='fileend')){const h=helpers.get(p.sid);if(h&&h.ctl&&ctlOk){ctlSend(d.t==='file'?{t:'filestart',id:d.id,name:String(d.name||'file').slice(0,200)}:d.t==='chunk'?{t:'filechunk',id:d.id,d:d.d}:{t:'filedone',id:d.id})}return}
  if(d.t==='file'&&d.id){if(+d.size>FILE_MAX)return;incoming.set(d.id,{name:String(d.name||'file').slice(0,200),size:+d.size||0,mime:String(d.mime||''),parts:[],got:0,from:who()});return}
  if(d.t==='chunk'){const f=incoming.get(d.id);if(!f)return;const u=unb64(d.d);f.got+=u.length;if(f.got>FILE_MAX){incoming.delete(d.id);return}f.parts.push(u);return}
  if(d.t==='fileend'){const f=incoming.get(d.id);if(!f)return;incoming.delete(d.id);
@@ -249,10 +275,10 @@ function closePeer(ch){const p=peers.get(ch);if(!p)return;const h=helpers.get(p.
 function revoke(sid){if(helpers.get(sid)&&helpers.get(sid).ctl)setCtl(sid,false);sendWs({t:'revoke',sid});helpers.delete(sid);for(const [ch,p] of [...peers])if(p.sid===sid)closePeer(ch);render()}
 function setCtl(sid,on){const h=helpers.get(sid);if(!h)return;if(on)for(const [o,x] of helpers)if(o!==sid&&x.ctl)setCtl(o,false);h.ctl=on&&ctlOk&&surface()==='monitor';if(h.ctl)ctlScreen();for(const [ch,p] of peers)if(p.sid===sid)toViewer(ch,{t:'ctl',on:h.ctl});if(!h.ctl)ctlSend({k:'release'});ctlState();render()}
 function stopTracks(){if(stream){for(const tr of stream.getTracks())tr.stop()}stream=null}
-function stopAll(){
+function stopAll(keepCode){
  if(stopping)return;stopping=true;
  for(const ch of [...peers.keys()])closePeer(ch);
- sendWs({t:'end'});setTimeout(()=>{try{ws&&ws.close(1000)}catch(e){}},300);
+ if(!keepCode)sendWs({t:'end'});  // a permanent code survives a restart of the hidden browsersetTimeout(()=>{try{ws&&ws.close(1000)}catch(e){}},300);
  stopTracks();ctlSend({k:'release'});try{ctl&&ctl.close()}catch(e){}ctl=null;ctlOk=false;
  sess=null;asks.clear();helpers.clear();incoming.clear();$('inbox').innerHTML='';
  $('start').style.display='';$('codeBox').style.display='none';st('stopped');render();
@@ -260,16 +286,16 @@ function stopAll(){
 // ---------------------------------------------------------------- Windows helper (mouse and keyboard), optional
 let ctl=null,ctlOk=false,ctlT=0,ctlClipWait=null;
 function ctlConnect(){
- clearTimeout(ctlT);if(!sess)return;
+ clearTimeout(ctlT);if(!sess&&!unattended)return;
  let s;try{s=new WebSocket('ws://127.0.0.1:8767/ctl')}catch(e){ctlRetry();return}
- s.onopen=()=>{s.send(JSON.stringify({t:'hello',origin:location.origin}))};
- s.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.t==='ready'){ctl=s;ctlOk=true;ctlScreen();render()}
+ s.onopen=()=>{s.send(JSON.stringify(unattended?{t:'hello',origin:location.origin,unattended:true,code:U[1]}:{t:'hello',origin:location.origin}))};
+ s.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.t==='ready'){ctl=s;ctlOk=true;if(m.unattended&&m.unattended.hash)uCfg=m.unattended;if(stream)ctlScreen();render()}
   if(m.t==='clip'&&ctlClipWait!=null){toViewer(ctlClipWait,{t:'clip',text:String(m.text||'').slice(0,100000)});ctlClipWait=null}
   if(m.t==='ctl'&&!m.on){for(const [sid,h] of helpers)if(h.ctl)setCtl(sid,false)}};
  s.onclose=()=>{if(ctl===s){ctl=null;ctlOk=false;for(const [sid,h] of helpers)if(h.ctl)setCtl(sid,false);render()}ctlRetry()};
  s.onerror=()=>{};
 }
-function ctlRetry(){clearTimeout(ctlT);if(sess)ctlT=setTimeout(ctlConnect,5000)}
+function ctlRetry(){clearTimeout(ctlT);if(sess||unattended)ctlT=setTimeout(ctlConnect,unattended?2000:5000)}
 function ctlSend(e){if(ctl&&ctl.readyState===1&&e)ctl.send(JSON.stringify(e))}
 // control only makes sense when a whole monitor is shared (a window or tab has no fixed place on the screen)
 function surface(){try{const s=stream.getVideoTracks()[0].getSettings();return s.displaySurface||'monitor'}catch(e){return ''}}
@@ -297,4 +323,5 @@ function render(){
  $('ctlBox').style.display=sess?'block':'none';$('ctlSt').innerHTML=esc(ctlOk?(surface()==='monitor'?t('ctlOn'):t('ctlWhole')):t('ctlOff'))+(ctlOk?'':' <a href="/pc/helper">'+esc(t('download'))+'</a>');
  if(sess&&!watching.length&&!asks.size)st('waitHelper');else if(sess)st('');
 }
+if(unattended){ctlConnect();startUnattended()}   // last: everything above is defined
 </script></body></html>`;

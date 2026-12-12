@@ -86,6 +86,22 @@ namespace DeviceAgent.PcHelper
             return b;
         }
 
+        /// <summary>PBKDF2-HMAC-SHA256, 32 bytes (same as WebCrypto deriveBits 256 on the share page).</summary>
+        public static byte[] Pbkdf2(string pw, byte[] salt, int iter)
+        {
+            using (var k = new Rfc2898DeriveBytes(Encoding.UTF8.GetBytes(pw), salt, iter, HashAlgorithmName.SHA256)) return k.GetBytes(32);
+        }
+
+        /// <summary>A file name from a helper that is safe to create in the downloads folder.</summary>
+        public static string SafeName(string name)
+        {
+            name = Path.GetFileName((name ?? "").Replace('/', '_').Replace('\\', '_'));
+            foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            name = name.Trim().TrimEnd('.');
+            if (name.Length == 0 || name.StartsWith(".")) name = "file" + name;
+            return name.Length > 120 ? name.Substring(0, 120) : name;
+        }
+
         /// <summary>Normalized (0..1) point on the shared screen to a pixel of that monitor.</summary>
         public static Point ToPixel(double nx, double ny, Rectangle mon)
         {
