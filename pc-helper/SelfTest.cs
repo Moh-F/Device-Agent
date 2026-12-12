@@ -16,7 +16,7 @@ namespace DeviceAgent.PcHelper
         public static int Run()
         {
             AttachConsole(-1);
-            Ok(Core.AcceptKey("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzZoK+xOo0k=", "RFC 6455 accept key");
+            Ok(Core.AcceptKey("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", "RFC 6455 accept key");
             var f = Core.ReadFrame(new MemoryStream(new byte[] { 0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58 }));
             Ok(f.Item1 == 1 && Encoding.UTF8.GetString(f.Item2) == "Hello", "RFC 6455 masked frame");
             bool threw = false; try { Core.ReadFrame(new MemoryStream(new byte[] { 0x81, 0x05, 1, 2, 3, 4, 5 })); } catch (InvalidDataException) { threw = true; }

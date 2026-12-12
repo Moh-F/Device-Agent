@@ -93,10 +93,11 @@ namespace DeviceAgent.PcHelper
             return new Point(mon.Left + (int)Math.Round(nx * (mon.Width - 1)), mon.Top + (int)Math.Round(ny * (mon.Height - 1)));
         }
 
-        /// <summary>The shared monitor: the one whose pixel size matches what the browser captured (primary first), else the primary.</summary>
+        /// <summary>The shared monitor: exact pixel size first, then the same shape (primary first; the browser may scale), else the primary.</summary>
         public static Rectangle PickMonitor(IList<Rectangle> mons, int primary, int w, int h)
         {
             if (mons.Count == 0) return new Rectangle(0, 0, Math.Max(w, 1), Math.Max(h, 1));
+            foreach (var m in mons) if (m.Width == w && m.Height == h) return m; // exact pixel size
             if (primary >= 0 && primary < mons.Count && Fits(mons[primary], w, h)) return mons[primary];
             foreach (var m in mons) if (Fits(m, w, h)) return m;
             return mons[primary >= 0 && primary < mons.Count ? primary : 0];
