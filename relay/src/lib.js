@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moh-F. All rights reserved. Proprietary source-available license, see LICENSE.
 // Pure helpers of the relay (kept apart: a Worker's main module may only export handlers and classes).
 
-export const VERSION = '2';
+export const VERSION = '3';
 export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_HELPERS = 4;
 export const PERSIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
