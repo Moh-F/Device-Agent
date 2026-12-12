@@ -13,6 +13,7 @@ class ProvisionTest {
         assertEquals("appops set p PROJECT_MEDIA allow", c[0])
         assertTrue(c.contains("appops set p ACCESS_RESTRICTED_SETTINGS allow"))
         assertTrue(c.contains("pm grant p android.permission.WRITE_SECURE_SETTINGS"))
+        assertTrue(c.contains("appops set p WRITE_SETTINGS allow"))
     }
 
     @Test fun noRestrictedSettingsBefore13() {

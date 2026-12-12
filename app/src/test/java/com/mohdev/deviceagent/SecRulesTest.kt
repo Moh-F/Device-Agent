@@ -70,6 +70,11 @@ class SecRulesTest {
         assertFalse(SecRules.helperAllows(Level.CONTROL, "POST", "/api/install"))
         assertTrue(SecRules.helperAllows(Level.APPS, "POST", "/api/install"))
         assertTrue(SecRules.helperAllows(Level.APPS, "POST", "/api/app"))
+        // quick tools and the clipboard are control, never view-only
+        for (p in listOf("/api/tools", "/api/clipboard")) for (m in listOf("GET", "POST")) {
+            assertFalse("view $m $p", SecRules.helperAllows(Level.VIEW, m, p))
+            assertTrue("control $m $p", SecRules.helperAllows(Level.CONTROL, m, p))
+        }
         for (l in Level.entries) for ((m, p) in listOf("POST" to "/api/token", "POST" to "/api/security", "GET" to "/api/security", "POST" to "/api/settings",
                 "POST" to "/api/shell", "POST" to "/api/adb", "POST" to "/api/setup", "POST" to "/api/relay", "POST" to "/api/login")) {
             assertFalse("$l $m $p", SecRules.helperAllows(l, m, p))

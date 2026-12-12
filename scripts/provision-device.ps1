@@ -34,7 +34,8 @@ $sdk = [int]((& $Adb -s $target shell getprop ro.build.version.sdk) -join '').Tr
 $cmds = @(
     "appops set $pkg PROJECT_MEDIA allow",
     "appops set $pkg SYSTEM_ALERT_WINDOW allow",
-    "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS"
+    "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS",
+    "appops set $pkg WRITE_SETTINGS allow"
 )
 if ($sdk -ge 33) { $cmds += "appops set $pkg ACCESS_RESTRICTED_SETTINGS allow" }
 $cmds += "cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow"
