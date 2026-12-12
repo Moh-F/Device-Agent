@@ -78,6 +78,8 @@ namespace DeviceAgent.PcHelper
             var overlay = new Overlay();
             server.Pointer += (p, name, color, arrow) => ui.Post(_ => overlay.ShowAt(p, name, color, arrow, arrow), null);
             server.PointerGone += () => ui.Post(_ => overlay.HidePointer(), null);
+            server.ClipSet = text => { if (text.Length > 0) Clip.Set(text); };
+            server.ClipGet = Clip.Get;
             Refresh();
             if (!quiet) icon.ShowBalloonTip(5000, "Device Agent PC Helper", T.Get("ready"), ToolTipIcon.Info);
         }

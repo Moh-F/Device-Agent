@@ -13,7 +13,7 @@ const got = [];
 let refused = 0;
 const fake = new WebSocketServer({ host: '127.0.0.1', port: 8767, path: '/ctl',
   verifyClient: (i) => { const okc = i.origin === new URL(base).origin; if (!okc) refused++; return okc; } });
-fake.on('connection', s => s.on('message', d => { const m = JSON.parse(d); got.push(m); if (m.t === 'hello') s.send(JSON.stringify({ t: 'ready', v: 'test' })); }));
+fake.on('connection', s => s.on('message', d => { const m = JSON.parse(d); got.push(m); if (m.t === 'hello') s.send(JSON.stringify({ t: 'ready', v: 'test' })); if (m.t === 'clipget') s.send(JSON.stringify({ t: 'clip', text: 'pc clipboard text' })); }));
 const waitGot = (pred, what) => new Promise((res, rej) => { const t0 = Date.now(); const iv = setInterval(() => { const m = got.find(pred); if (m) { clearInterval(iv); res(m); } else if (Date.now() - t0 > 10000) { clearInterval(iv); rej(new Error('timeout: ' + what)); } }, 20); });
 const browser = await chromium.launch({ args });
 try {
@@ -29,7 +29,8 @@ try {
   const code = (await pc.textContent('#code')).replace(/\D/g, '');
   ok(code.length === 9, 'computer got a support code');
 
-  const hCtx = await browser.newContext({ locale: 'en-US' });
+  const hCtx = await browser.newContext({ locale: 'en-US', acceptDownloads: true });
+  try { await hCtx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin }); await pcCtx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin }); } catch (e) {}
   const h = await hCtx.newPage();
   h.on('pageerror', e => console.log('viewer page error:', e.message));
   await h.goto(base + '/?code=' + code);
@@ -57,6 +58,44 @@ try {
   ok(true, 'helper switched to smooth (motion) quality');
   await h.click('#q');
   ok(await h.evaluate(() => dc && dc.readyState === 'open'), 'direct data channel open for input');
+
+  // ---- files both ways (300 KB, several chunks)
+  const big = Buffer.alloc(300 * 1024, 7); big.write('HEAD', 0);
+  await h.setInputFiles('#fileIn', { name: 'report.pdf', mimeType: 'application/pdf', buffer: big });
+  await pc.waitForSelector('#inbox a[download="report.pdf"]', { timeout: 20000 });
+  const gotSize = await pc.evaluate(async () => { const a = document.querySelector('#inbox a[download="report.pdf"]'); const b = await (await fetch(a.href)).arrayBuffer(); return [b.byteLength, new TextDecoder().decode(new Uint8Array(b).slice(0, 4))]; });
+  ok(gotSize[0] === big.length && gotSize[1] === 'HEAD', 'helper → computer file arrives whole, owner saves it by hand');
+  await pc.setInputFiles('#fileIn', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('from the computer') });
+  await h.waitForSelector('#inbox a[download="notes.txt"]', { timeout: 20000 });
+  const back = await h.evaluate(async () => (await (await fetch(document.querySelector('#inbox a[download="notes.txt"]').href)).text()));
+  ok(back === 'from the computer', 'computer → helper file');
+
+  // ---- clipboard without control: shown to the owner, sent back only when the owner presses Send
+  await h.evaluate(() => sendClipText('copied on the phone'));
+  await pc.waitForFunction(() => /copied on the phone/.test(document.getElementById('inbox').textContent), null, { timeout: 10000 });
+  ok(true, 'helper clipboard text shown on the computer (no control yet)');
+  await h.click('#clipFrom');
+  await pc.waitForFunction(() => /asks for your clipboard/.test(document.getElementById('inbox').textContent), null, { timeout: 10000 });
+  ok(true, 'clipboard request waits for the owner');
+
+  // ---- another screen (owner chooses), the helper keeps watching
+  const before = await pc.evaluate(() => stream.getVideoTracks()[0].id);
+  await h.click('#scr');
+  await pc.waitForFunction(() => /another screen/.test(document.getElementById('inbox').textContent), null, { timeout: 10000 });
+  await pc.locator('#inbox .item', { hasText: 'another screen' }).locator('.cp').click();
+  await pc.waitForFunction(b => stream.getVideoTracks()[0].id !== b, before, { timeout: 10000 });
+  const sent = await pc.evaluate(() => { const p = [...peers.values()][0]; return p.pc.getSenders().find(x => x.track && x.track.kind === 'video').track.id === stream.getVideoTracks()[0].id; });
+  ok(sent, 'switched screen without reconnecting the helper');
+
+  // ---- recording: the computer sees it, the helper gets a video file
+  await h.click('#rec');
+  await pc.waitForFunction(() => /recording/.test(document.getElementById('barT').textContent), null, { timeout: 10000 });
+  ok(true, 'computer shows that the helper is recording');
+  await new Promise(r => setTimeout(r, 2500));
+  const [dl] = await Promise.all([h.waitForEvent('download', { timeout: 15000 }), h.click('#rec')]);
+  const fs = createRequire(import.meta.url)('node:fs');
+  const dpath = await dl.path();
+  ok(/^screen-Moh_Laptop-.*\.(webm|mp4)$/.test(dl.suggestedFilename()) && fs.statSync(dpath).size > 1000, 'recording downloaded: ' + dl.suggestedFilename() + ' ' + fs.statSync(dpath).size + ' bytes');
   ok((await pc.title()).startsWith('🔴'), 'tab title marks sharing');
 
   // ---- mouse and keyboard through the (fake) Windows helper
@@ -89,6 +128,12 @@ try {
   await h.keyboard.press('KeyA');
   await waitGot(m => m.k === 'kd' && m.code === 'KeyA', 'key');
   ok(true, 'click and key reach the helper app');
+  await h.evaluate(() => sendClipText('paste me'));
+  await waitGot(m => m.t === 'clipset' && m.text === 'paste me', 'clipboard to the helper app');
+  ok(true, 'in control: helper clipboard goes straight to the computer clipboard');
+  await h.click('#clipFrom');
+  await h.waitForFunction(() => /pc clipboard text/.test(document.getElementById('inbox').textContent), null, { timeout: 10000 });
+  ok(true, 'in control: computer clipboard comes back to the helper');
   await pc.click('[data-ctl]');
   await waitGot(m => m.t === 'ctl' && m.on === false, 'control off');
   ok(got.some(m => m.k === 'release'), 'stopping control releases held keys');
