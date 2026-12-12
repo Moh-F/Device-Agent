@@ -34,6 +34,9 @@ object Share {
 
     fun isPaused(): Boolean = ::app.isInitialized && paused
 
+    /** Someone is in a session right now (watching / controlling, or a helper let in over the relay). Compose state. */
+    fun inSession(): Boolean = Security.watchCount > 0 || Support.helpers.isNotEmpty()
+
     /** Something is shared right now (someone watching, or remote help is on). */
     fun active(): Boolean = ScreenStream.viewerCount() > 0 || Support.state != Support.State.OFF || Security.watching()
 
@@ -56,6 +59,25 @@ object Share {
         }
     }
 
+    /**
+     * Ends only the CURRENT session ("End this session"): whoever watches or controls right now is disconnected
+     * (their page says so and stops reconnecting), and helpers let in over the relay lose their link. Nothing else
+     * changes: the link, the password, "always available" and later requests keep working as before.
+     */
+    fun endSession(by: String) {
+        main.post {
+            val viewers = LanServer.endLive()
+            val helpers = Support.helpers.toList()
+            if (Support.state != Support.State.OFF) {
+                if (Settings.bool("supportAlways")) helpers.forEach { Support.revoke(it) }   // stays reachable, new requests ask again
+                else Support.stop(end = true)                                                 // one-off help: code and links end
+            }
+            Access.sec(by, "current session ended ($viewers viewer(s), ${helpers.size} helper(s))")
+            AppLog.i("share", "current session ended by $by")
+            runCatching { Toast.makeText(app, ShareText.ended.get(Settings.lang()), Toast.LENGTH_LONG).show() }
+        }
+    }
+
     /** Lets the control page work again (the caller asks for the PIN first). Remote help stays off until asked. */
     fun resume(by: String) {
         main.post {
@@ -71,13 +93,16 @@ object Share {
 
 /** Texts of "stop all sharing" (app, notification, control page). */
 object ShareText {
-    val stop = Tri("⛔ إيقاف كل المشاركة", "⛔ Stop all sharing", "⛔ Alle Freigaben beenden")
+    val stop = Tri("⛔ إيقاف كل المشاركة (حتى الاستئناف)", "⛔ Stop all sharing (until resumed)", "⛔ Alle Freigaben beenden (bis fortgesetzt)")
     val stopShort = Tri("إيقاف المشاركة", "Stop sharing", "Freigabe beenden")
     val resume = Tri("استئناف المشاركة", "Resume sharing", "Freigabe fortsetzen")
     val paused = Tri("المشاركة متوقفة", "Sharing is stopped", "Freigabe ist beendet")
     val pausedHint = Tri("لا أحد يستطيع رؤية الشاشة أو التحكم بالجهاز، لا من البيت ولا من الخارج، حتى تضغط «استئناف المشاركة» هنا.",
         "Nobody can see the screen or control this device, at home or from outside, until you press \"Resume sharing\" here.",
         "Niemand kann den Bildschirm sehen oder das Gerät steuern, weder zu Hause noch von außen, bis Sie hier „Freigabe fortsetzen“ drücken.")
+    val endSession = Tri("⏹ إنهاء الجلسة الحالية", "⏹ End this session", "⏹ Diese Sitzung beenden")
+    val endShort = Tri("إنهاء الجلسة", "End session", "Sitzung beenden")
+    val ended = Tri("تم إنهاء الجلسة الحالية ✓", "Current session ended ✓", "Aktuelle Sitzung beendet ✓")
     val stopped = Tri("تم إيقاف كل المشاركة ✓", "All sharing stopped ✓", "Alle Freigaben beendet ✓")
     val notifPaused = Tri("المشاركة متوقفة · افتح التطبيق للاستئناف", "Sharing stopped · open the app to resume", "Freigabe beendet · App öffnen zum Fortsetzen")
     val pageMsg = Tri("أوقف صاحب الجهاز المشاركة من الجهاز نفسه. تعود هذه الصفحة للعمل بعد أن يضغط «استئناف المشاركة» على الجهاز.",

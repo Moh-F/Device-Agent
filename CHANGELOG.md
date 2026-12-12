@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+- "⏹ End this session" (red button on the home screen, shown only while someone is connected, plus "End session" in the notification): ends only the current session. Everyone watching or controlling right now is disconnected, their page says "the device owner ended this session" and stops reconnecting by itself; helpers let in over the internet lose their link (one-off help ends; with "always available" the code stays and new requests are asked again). The link, the password and later access stay as they are. No PIN needed. Written to the security log.
+- "Stop all sharing" stays as the stronger option, now labelled "(until resumed)".
+
 ## 0.11.1
 - Fix: the live view showed only a small part of the screen (mostly with phones in portrait). The picture grew to its full pixel size inside the frame and the rest was cut off. Now the whole screen is always shown, and the frame takes the device's own shape (portrait for phones, wide for TVs), at most 80 % of the window high. Fullscreen fills the window.
 

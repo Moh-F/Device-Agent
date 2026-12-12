@@ -4,6 +4,11 @@ Base: `http://<device-ip>:8765`. Every request needs the token: `?token=...` or 
 Only private-network and Tailscale (100.64.0.0/10, fd7a::/48) clients are accepted. Responses are JSON (`{"ok":true,...}` / `{"ok":false,"error":"..."}`) unless noted.
 CORS is open (`*`) so a central control page can call it; the token is still required.
 
+## Session ended on the device (0.12.0)
+
+"End this session" disconnects every live view WebSocket: before closing, the agent sends `{"type":"ended"}` and the page
+stops reconnecting. Helpers let in over the relay are revoked. Nothing else changes (token, password, later access).
+
 ## Sharing stopped on the device (0.11.0)
 
 "Stop all sharing" (button on the agent's home screen and in its notification) closes every live view / log
