@@ -86,12 +86,12 @@ object Support {
 
     /** Called every 30 s by the watchdog and when the service starts: keeps "always available" online. */
     fun sync() {
-        if (Settings.bool("supportAlways") && !wanted) start()
+        if (Settings.bool("supportAlways") && !wanted && !Share.isPaused()) start()
     }
 
     @Synchronized
     fun start() {
-        if (wanted) return
+        if (wanted || Share.isPaused()) return
         wanted = true
         error = ""
         state = State.CONNECTING

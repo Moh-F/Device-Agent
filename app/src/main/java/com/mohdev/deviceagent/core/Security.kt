@@ -239,6 +239,8 @@ object Security {
 
     fun watchEnd(id: Long) { watchers.remove(id); updateBadge() }
 
+    fun watching(): Boolean = watchers.isNotEmpty()
+
     fun updateBadge() {
         val names = watchers.values.toSet()
         if (names.isEmpty() || !Settings.bool("shareBadge")) { Notice.badge(null); return }

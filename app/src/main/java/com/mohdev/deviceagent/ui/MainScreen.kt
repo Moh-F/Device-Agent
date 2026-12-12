@@ -77,6 +77,8 @@ import com.mohdev.deviceagent.core.Relay
 import com.mohdev.deviceagent.core.ScreenStream
 import com.mohdev.deviceagent.core.Security
 import com.mohdev.deviceagent.core.Settings
+import com.mohdev.deviceagent.core.Share
+import com.mohdev.deviceagent.core.ShareText
 import com.mohdev.deviceagent.core.Support
 import com.mohdev.deviceagent.core.adaptive
 import kotlinx.coroutines.Dispatchers
@@ -162,8 +164,15 @@ fun MainScreen() {
                 if (!licOk) Text(LicText.needed.get(lang), color = Color(0xFFF59E0B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(16.dp))
                 val first = remember { FocusRequester() }
-                LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // also after stop / resume: the pressed button is gone, the remote must not lose focus
+                LaunchedEffect(Share.paused) { delay(150); runCatching { first.requestFocus() } }
+                // "stop all sharing" (core/Share.kt): while stopped only "Resume" is offered (behind the app PIN)
+                if (Share.paused) {
+                    Text(ShareText.paused.get(lang), color = StopRed, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(ShareText.pausedHint.get(lang), color = muted, fontSize = 14.sp, textAlign = if (wide) TextAlign.Start else TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                    AgentButton(ShareText.resume.get(lang), acc, Modifier.focusRequester(first)) { guarded { Share.resume("device") } }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (!licOk) AgentButton("🔑 " + LicText.title.get(lang), acc, Modifier.focusRequester(first)) { AppState.lic = 1 }
                     if (!controlOn && !relayOn) {
                         AgentButton(Names.enableControl.get(lang), acc, if (licOk) Modifier.focusRequester(first) else Modifier) { if (!Control.enableSelfIfPermitted()) Control.openSettings() }
@@ -179,6 +188,10 @@ fun MainScreen() {
                             if (controlOn && licOk && ScreenStream.state != ScreenStream.State.OFF) Modifier.focusRequester(first) else Modifier) { useRemote.value = !useRemote.value }
                     }
                 }
+                if (!Share.paused) {
+                    Spacer(Modifier.height(10.dp))
+                    StopButton(ShareText.stop.get(lang)) { Share.stopAll("device") }
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(Names.hint.get(lang), color = muted.copy(alpha = 0.8f), fontSize = 13.sp)
             }
@@ -186,7 +199,13 @@ fun MainScreen() {
 
         val card: @Composable () -> Unit = {
             // app PIN set and locked: the link (token) is not shown to whoever holds the remote
-            if (Security.locked() && shown.isNotEmpty()) Column(Modifier.widthIn(max = qrSize + 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (Share.paused) Column(Modifier.widthIn(max = qrSize + 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(qrSize * 0.6f).clip(RoundedCornerShape(16.dp)).background(StopRed.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    Text("⛔", fontSize = 64.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(ShareText.paused.get(lang), color = muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+            } else if (Security.locked() && shown.isNotEmpty()) Column(Modifier.widthIn(max = qrSize + 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(qrSize * 0.6f).clip(RoundedCornerShape(16.dp)).background(fg.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
                     Text("🔒", fontSize = 64.sp)
                 }
@@ -253,6 +272,17 @@ private fun AgentButton(text: String, acc: Color, modifier: Modifier = Modifier,
         colors = ButtonDefaults.buttonColors(containerColor = acc, contentColor = Color(0xFF0B1220)),
         shape = RoundedCornerShape(12.dp),
     ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+private val StopRed = Color(0xFFF87171)
+
+/** Red outlined button: "Stop all sharing". No PIN: anyone at the device may stop sharing. */
+@Composable
+private fun StopButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.focusRing(RoundedCornerShape(16.dp)), shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(2.dp, StopRed), colors = ButtonDefaults.outlinedButtonColors(contentColor = StopRed)) {
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable

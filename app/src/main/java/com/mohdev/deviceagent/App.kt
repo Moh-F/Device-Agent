@@ -30,6 +30,7 @@ class App : Application() {
         Notice.init(this)
         com.mohdev.deviceagent.core.Access.init(filesDir)
         com.mohdev.deviceagent.core.Security.init(this)
+        com.mohdev.deviceagent.core.Share.init(this)
         Support.init(this)
         runCatching { com.mohdev.deviceagent.core.License.init(this) }.onFailure { AppLog.e("init", "licence", it) }
     }

@@ -29,6 +29,13 @@ object LanServer {
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "lan").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
+    /** Long-lived connections (live view, log stream): closed at once by "stop all sharing" (core/Share.kt). */
+    private val longSocks: MutableSet<Socket> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun dropClients() {
+        longSocks.forEach { runCatching { it.close() } }
+        longSocks.clear()
+    }
     private var token = ""
     private var page = ""
 
@@ -130,7 +137,7 @@ object LanServer {
     }
 
     private fun send(o: OutputStream, code: Int, type: String, body: ByteArray, extra: String = "") {
-        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 402 -> "Payment Required"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 429 -> "Too Many Requests"; 503 -> "Unavailable"; else -> "Error" }
+        val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 402 -> "Payment Required"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Too Large"; 423 -> "Locked"; 429 -> "Too Many Requests"; 503 -> "Unavailable"; else -> "Error" }
         val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
             "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n$CORS$extra" + "Connection: close\r\n\r\n"
         o.write(head.toByteArray(Charsets.ISO_8859_1)); o.write(body); o.flush()
@@ -167,6 +174,12 @@ object LanServer {
             .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         if (method == "OPTIONS") { send(out, 200, "text/plain", ByteArray(0)); return }   // CORS preflight (central panel / hub)
         if (method == "GET" && path == "/jmuxer.js") { send(out, 200, "application/javascript; charset=utf-8", jmuxer); return }   // public library, no secret
+        // "stop all sharing" on the device (core/Share.kt): nothing gets in until it is resumed there
+        if (Share.isPaused()) {
+            if (method == "GET" && path == "/") send(out, 423, "text/html; charset=utf-8", pausedPage().toByteArray())
+            else send(out, 423, "application/json; charset=utf-8", "{\"error\":\"paused\"}".toByteArray())
+            return
+        }
         val ip = addr.hostAddress ?: "?"
         val tok = tokenOk(query["token"] ?: headers["x-token"])
         val cookie = SecRules.cookie(headers["cookie"], Security.COOKIE) ?: headers["x-session"]
@@ -344,6 +357,18 @@ object LanServer {
             "</script></body></html>"
     }
 
+    /** Shown instead of the control page while sharing is stopped on the device (core/Share.kt). */
+    private fun pausedPage(): String {
+        fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        val lang = Settings.lang()
+        val dir = if (lang == "ar") "rtl" else "ltr"
+        val t = esc(ShareText.paused.get(lang))
+        return "<!doctype html><html lang=\"$lang\" dir=\"$dir\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+            "<title>$t</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F1F5F9;font:17px system-ui,sans-serif}" +
+            ".c{max-width:520px;margin:24px;padding:28px;border-radius:18px;background:#13264A;border:1px solid #F8717155}h1{font-size:22px;margin:0 0 12px}</style></head>" +
+            "<body><div class=\"c\"><h1>⛔ $t</h1><p>${esc(ShareText.pageMsg.get(lang))}</p></div></body></html>"
+    }
+
     /** Shown instead of the control page while this device has no licence (trial over, expired, blocked). */
     private fun licensePage(): String {
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -361,6 +386,7 @@ object LanServer {
 
     private fun stream(sock: Socket, out: OutputStream) {
         sock.soTimeout = 0
+        longSocks += sock
         out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n").toByteArray())
         val q = java.util.concurrent.LinkedBlockingQueue<String>()
         val l: (String) -> Unit = { q.offer(it) }
@@ -374,6 +400,7 @@ object LanServer {
             }
         } finally {
             AppLog.removeListener(l)
+            longSocks -= sock
         }
     }
 
@@ -384,6 +411,7 @@ object LanServer {
     private fun live(sock: Socket, input: BufferedInputStream, out: OutputStream, key: String, who: String, canInput: Boolean) {
         sock.soTimeout = 0
         sock.tcpNoDelay = true
+        longSocks += sock
         out.write(Ws.handshake(key)); out.flush()
         val lock = Any()
         fun text(o: JSONObject) = synchronized(lock) { Ws.write(out, Ws.TEXT, o.toString().toByteArray()) }
@@ -431,6 +459,7 @@ object LanServer {
         } finally {
             ScreenStream.leave(viewer)
             Security.watchEnd(watch)
+            longSocks -= sock
             writer.cancel(true)
             AppLog.i("live", "viewer left (${ScreenStream.viewerCount()})")
         }

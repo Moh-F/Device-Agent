@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+- "⛔ Stop all sharing" button on the agent's home screen (red, reachable with the TV remote) and "Stop sharing" in the agent's notification (works without opening the app). One press ends everything at once: live view and remote control (open connections are closed, screen capture is released), remote help over the internet (session ended, every helper link dies, "always available" off), signed-in browsers of the control page, and the Tailscale gateway port.
+- While stopped, the control server answers every request with "sharing stopped" (HTTP 423), at home, over Tailscale and through the relay; the browser shows a page that explains it. The state survives a restart. "Resume sharing" is only on the device and asks for the app PIN when one is set. Stopping needs no PIN.
+- Both are written to the security log.
+
 ## 0.10.1
 - Fix: the settings menu is now fully opaque. At 95 % the main screen (title, QR text) showed through as a faint ghost behind the menu, on the device and in the live view of the control page.
 
