@@ -46,6 +46,7 @@ namespace DeviceAgent.PcHelper
             Ok(Core.ScanCode("ArrowUp") == 0x148 && Core.ScanCode("Enter") == 0x1C && Core.ScanCode("NumpadEnter") == 0x11C, "extended keys");
             Ok(Core.ScanCode("Nope") == 0 && Core.VirtualKey("AudioVolumeUp") == 0xAF, "unknown and media keys");
 
+            Ok(Overlay.ParseColor("#F472B6") == Color.FromArgb(0xF4, 0x72, 0xB6) && Overlay.ParseColor("bad") == Color.FromArgb(0x22, 0xd3, 0xee), "pointer colours");
             Console.WriteLine(failed == 0 ? "ALL OK" : failed + " FAILED");
             return failed == 0 ? 0 : 1;
         }

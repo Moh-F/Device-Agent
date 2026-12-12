@@ -33,6 +33,7 @@ small{color:var(--mut)}a{color:var(--acc)}
 <div id="bar"><span class="dot"></span><span id="barT"></span></div>
 <main>
 <h1 data-t="title"></h1><p data-t="intro"></p>
+<label style="display:block;margin:0 0 12px"><small data-t="pcName"></small><input id="pcName" maxlength="32" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a3866;background:#0b1328;color:var(--fg);font-size:16px;margin-top:4px"></label>
 <button id="start" class="big" data-t="start"></button>
 <div id="codeBox"><small data-t="yourCode"></small><div id="code"></div>
 <div class="row"><button id="copy" class="sec" data-t="copyLink"></button><button id="stop" class="bad" data-t="stop"></button></div>
@@ -47,6 +48,8 @@ const L=(navigator.language||'en').slice(0,2),lang=['ar','de'].includes(L)?L:'en
 if(lang==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}else document.documentElement.lang=lang;
 const I={title:['مشاركة شاشة هذا الكمبيوتر','Share this computer\\'s screen','Bildschirm dieses Computers teilen'],
 intro:['يرى المساعد شاشتك فقط بعد موافقتك. يمكنك الإيقاف في أي لحظة.','A helper sees your screen only after you allow it. You can stop at any moment.','Ein Helfer sieht deinen Bildschirm erst nach deiner Zustimmung. Du kannst jederzeit beenden.'],
+pcName:['اسم هذا الكمبيوتر (يراه المساعد)','This computer\\'s name (the helper sees it)','Name dieses Computers (sieht der Helfer)'],
+pointing:['يؤشّر','is pointing','zeigt'],
 start:['بدء المشاركة','Start sharing','Freigabe starten'],yourCode:['رمز الدعم','Support code','Support-Code'],
 copyLink:['نسخ الرابط','Copy link','Link kopieren'],copied:['تم النسخ','Copied','Kopiert'],stop:['⛔ إيقاف كل المشاركة','⛔ Stop all sharing','⛔ Alle Freigaben beenden'],
 tell:['أعطِ هذا الرمز للمساعد. يدخله في الصفحة الرئيسية لخادم الوصل.','Give this code to your helper. They enter it on the relay home page.','Gib diesen Code deinem Helfer. Er gibt ihn auf der Startseite des Relays ein.'],
@@ -69,6 +72,17 @@ leave:['المشاركة ما زالت تعمل. هل تريد الخروج وإ
 privacy:['الصورة تمر مباشرة ومشفّرة بين المتصفحين متى أمكن. لا شيء يُحفظ على الخادم. المتصفح نفسه يعرض شريط «تتم مشاركة الشاشة» وزر إيقاف.','The picture goes directly and encrypted between the browsers whenever possible. Nothing is stored on the server. The browser itself shows a "sharing" bar with a stop button.','Das Bild geht wenn möglich direkt und verschlüsselt zwischen den Browsern. Auf dem Server wird nichts gespeichert. Der Browser zeigt selbst eine Freigabe-Leiste mit Stopp-Taste.']};
 const t=k=>I[k][{ar:0,en:1,de:2}[lang]];
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+const pcName=()=>(document.getElementById('pcName').value||'').trim().slice(0,32)||uaName();
+document.getElementById('pcName').value=(()=>{try{return localStorage.getItem('pc_name')||''}catch(e){return ''}})();document.getElementById('pcName').placeholder=uaName();
+document.getElementById('pcName').onchange=()=>{try{localStorage.setItem('pc_name',document.getElementById('pcName').value.trim().slice(0,32))}catch(e){}for(const ch of peers.keys())toViewer(ch,{t:'pcname',name:pcName()})};
+function uaName(){const u=navigator.userAgent;
+ const b=/Edg\\//.test(u)?'Edge':/OPR\\//.test(u)?'Opera':/SamsungBrowser/.test(u)?'Samsung':/Firefox\\//.test(u)?'Firefox':/Chrome\\//.test(u)?'Chrome':/Safari\\//.test(u)?'Safari':'Browser';
+ const o=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Mac OS/.test(u)?'Mac':/CrOS/.test(u)?'ChromeOS':/Linux/.test(u)?'Linux':'';return o?b+' · '+o:b}
+const PCOL=['#22D3EE','#F472B6','#FBBF24','#34D399','#A78BFA','#FB923C'];   // same list as panel.html and Pointer.kt
+function hashJ(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h&0x7fffffff}
+const colorOf=n=>PCOL[hashJ(n)%PCOL.length];
+// picture quality: "sharp" keeps full resolution (text, apps), "smooth" keeps 60 fps (video, games); the helper chooses
+const QUALITY={sharp:{hint:'detail',deg:'maintain-resolution',bps:25e6},smooth:{hint:'motion',deg:'maintain-framerate',bps:25e6}};
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const st=(k,c)=>{$('st').className=c||'';$('st').textContent=k?t(k):''};
 const wsOrigin=(location.protocol==='https:'?'wss://':'ws://')+location.host;
@@ -82,7 +96,9 @@ function notify(text){try{if(window.Notification&&Notification.permission==='gra
 
 $('start').onclick=async()=>{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){st('noApi','err');return}
- try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30}},audio:true})}
+ try{stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60,max:60},cursor:'always'},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
+  selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',monitorTypeSurfaces:'include'});
+  stream.getVideoTracks()[0].contentHint='detail'}
  catch(e){st('cancelled','err');return}
  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
  stream.getVideoTracks()[0].addEventListener('ended',()=>stopAll());
@@ -110,7 +126,7 @@ function onMsg(m){
  switch(m.t){
   case 'join':asks.set(m.id,{name:m.name||t('anon'),from:m.from||''});notify(m.name+' '+t('wants'));render();break;
   case 'left':asks.delete(m.id);render();break;
-  case 'granted':helpers.set(m.sid,{name:m.name||t('anon'),ctl:false});render();break;
+  case 'granted':helpers.set(m.sid,{name:m.name||t('anon'),ctl:false,dev:''});render();break;
   case 'wsopen':openPeer(m.ch,m.sid);break;
   case 'wtext':{let d;try{d=JSON.parse(m.d)}catch(e){return}fromViewer(m.ch,d);break}
   case 'wclose':closePeer(m.ch);render();break;
@@ -119,17 +135,33 @@ function onMsg(m){
 function openPeer(ch,sid){
  if(!helpers.has(sid)||!stream){sendWs({t:'wclose',ch});return}
  const pc=new RTCPeerConnection({iceServers:ice});
- const p={sid,pc,jpeg:false,timer:0,mode:''};peers.set(ch,p);
+ const p={sid,pc,jpeg:false,timer:0,mode:'',q:'sharp'};peers.set(ch,p);
  for(const tr of stream.getTracks())pc.addTrack(tr,stream);
+ preferCodecs(pc);
+ // low latency input: a direct data channel (messages are the same as over the relay WebSocket)
+ const dc=pc.createDataChannel('in',{ordered:true});dc.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}fromViewer(ch,d)};p.dc=dc;
  pc.onicecandidate=e=>{if(e.candidate)toViewer(ch,{t:'ice',c:e.candidate})};
- pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){p.mode='p2p';render()}
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){p.mode='p2p';applyQuality(p);render()}
   if(pc.connectionState==='failed')startJpeg(ch)};
- toViewer(ch,{t:'hello',ice,name:helpers.get(sid).name,ctl:helpers.get(sid).ctl&&ctlOk});
+ toViewer(ch,{t:'hello',ice,name:helpers.get(sid).name,pc:pcName(),color:colorOf(helpers.get(sid).name),ctl:helpers.get(sid).ctl&&ctlOk});
  pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>toViewer(ch,{t:'offer',sdp:pc.localDescription})).catch(()=>startJpeg(ch));
  render();
 }
+function preferCodecs(pc){try{const caps=RTCRtpReceiver.getCapabilities('video');if(!caps)return;
+ const rank=c=>/AV1/i.test(c.mimeType)?3:/VP9/i.test(c.mimeType)?0:/H264/i.test(c.mimeType)?1:/VP8/i.test(c.mimeType)?2:4;   // VP9: sharp text at low bitrate
+ const list=caps.codecs.slice().sort((a,b)=>rank(a)-rank(b));
+ for(const tc of pc.getTransceivers())if(tc.sender.track&&tc.sender.track.kind==='video'&&tc.setCodecPreferences)tc.setCodecPreferences(list)}catch(e){}}
+function applyQuality(p){const q=QUALITY[p.q]||QUALITY.sharp;
+ for(const s of p.pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;
+  try{s.track.contentHint=q.hint}catch(e){}
+  const prm=s.getParameters();if(!prm.encodings||!prm.encodings.length)prm.encodings=[{}];
+  prm.encodings[0].maxBitrate=q.bps;prm.encodings[0].maxFramerate=60;prm.encodings[0].scaleResolutionDownBy=1;prm.encodings[0].priority='high';prm.encodings[0].networkPriority='high';
+  prm.degradationPreference=q.deg;s.setParameters(prm).catch(()=>{})}}
 function fromViewer(ch,d){
  const p=peers.get(ch);if(!p)return;
+ if(d.t==='who'){const h=helpers.get(p.sid);if(h){h.dev=String(d.dev||'').slice(0,40);render()}return}
+ if(d.t==='quality'&&QUALITY[d.q]){p.q=d.q;applyQuality(p);return}
+ if(d.t==='ptr'){const h=helpers.get(p.sid);if(h)ctlSend({t:'ptr',x:+d.x,y:+d.y,hide:!!d.hide,name:h.name,color:colorOf(h.name)});return}
  if(d.t==='answer')p.pc.setRemoteDescription(d.sdp).catch(()=>{});
  else if(d.t==='ice'&&d.c)p.pc.addIceCandidate(d.c).catch(()=>{});
  else if(d.t==='fallback')startJpeg(ch);
@@ -146,10 +178,10 @@ function startJpeg(ch){
  toViewer(ch,{t:'jpeg'});
  const tick=()=>{if(!peers.has(ch)||!stream)return;
   if(ws&&ws.bufferedAmount<512*1024&&vid.videoWidth){
-   const s=Math.min(1,1280/vid.videoWidth);cv.width=Math.round(vid.videoWidth*s);cv.height=Math.round(vid.videoHeight*s);
+   const s=Math.min(1,1600/vid.videoWidth);cv.width=Math.round(vid.videoWidth*s);cv.height=Math.round(vid.videoHeight*s);
    cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height);
-   cv.toBlob(b=>{if(!b||!peers.has(ch))return;b.arrayBuffer().then(a=>{const u=new Uint8Array(a.byteLength+4);new DataView(u.buffer).setUint32(0,ch);u.set(new Uint8Array(a),4);sendWs(u)})},'image/jpeg',0.6)}
-  p.timer=setTimeout(tick,250)};
+   cv.toBlob(b=>{if(!b||!peers.has(ch))return;b.arrayBuffer().then(a=>{const u=new Uint8Array(a.byteLength+4);new DataView(u.buffer).setUint32(0,ch);u.set(new Uint8Array(a),4);sendWs(u)})},'image/jpeg',0.7)}
+  p.timer=setTimeout(tick,200)};
  tick();render();
 }
 function closePeer(ch){const p=peers.get(ch);if(!p)return;const h=helpers.get(p.sid);if(h&&h.ctl&&![...peers.values()].some(x=>x!==p&&x.sid===p.sid)){h.ctl=false;ctlSend({k:'release'});ctlState()}clearTimeout(p.timer);try{p.pc.close()}catch(e){}peers.delete(ch)}
@@ -180,7 +212,7 @@ function ctlSend(e){if(ctl&&ctl.readyState===1&&e)ctl.send(JSON.stringify(e))}
 // control only makes sense when a whole monitor is shared (a window or tab has no fixed place on the screen)
 function surface(){try{const s=stream.getVideoTracks()[0].getSettings();return s.displaySurface||'monitor'}catch(e){return ''}}
 function ctlScreen(){try{const s=stream.getVideoTracks()[0].getSettings();ctlSend({t:'screen',w:s.width|0,h:s.height|0})}catch(e){}}
-function ctlState(){let who=null;for(const [,h] of helpers)if(h.ctl)who=h.name;ctlSend({t:'ctl',on:!!who,name:who||''})}
+function ctlState(){let who=null;for(const [,h] of helpers)if(h.ctl)who=h.name;ctlSend({t:'ctl',on:!!who,name:who||'',color:who?colorOf(who):''})}
 // ---------------------------------------------------------------- UI
 function render(){
  const list=$('list');let h='';
@@ -189,7 +221,7 @@ function render(){
  const watching=[];
  for(const [sid,x] of helpers){const ps=[...peers.values()].filter(p=>p.sid===sid);if(ps.length)watching.push(x.name);
   const mode=ps.map(p=>p.mode==='relay'?t('viaRelay'):p.mode==='p2p'?t('viaP2P'):'').filter(Boolean)[0]||'';
-  h+='<div class="item"><b>'+esc(x.name)+'</b> '+esc(x.ctl?t('controlling'):ps.length?t('watching'):t('allowed'))+(mode?' · <small>'+mode+'</small>':'')+
+  h+='<div class="item"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #000;background:'+colorOf(x.name)+';margin-inline-end:6px"></span><b>'+esc(x.name)+'</b>'+(x.dev?' <small>('+esc(x.dev)+')</small>':'')+' '+esc(x.ctl?t('controlling'):ps.length?t('watching'):t('allowed'))+(mode?' · <small>'+mode+'</small>':'')+
   '<div class="row">'+(ctlOk&&surface()==='monitor'?'<button class="sec" data-ctl="'+sid+'">'+t(x.ctl?'takeCtl':'giveCtl')+'</button>':'')+'<button class="bad" data-rev="'+sid+'">'+t('revoke')+'</button></div></div>'}
  list.innerHTML=h;
  list.querySelectorAll('[data-allow]').forEach(b=>b.onclick=()=>{const id=+b.dataset.allow;asks.delete(id);sendWs({t:'allow',id});render()});

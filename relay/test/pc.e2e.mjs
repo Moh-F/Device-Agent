@@ -23,6 +23,7 @@ try {
   const pc = await pcCtx.newPage();
   pc.on('pageerror', e => console.log('pc page error:', e.message));
   await pc.goto(base + '/pc');
+  await pc.fill('#pcName', 'Moh Laptop');
   await pc.click('#start');
   await pc.waitForFunction(() => /\d{3} \d{3} \d{3}/.test(document.getElementById('code').textContent), null, { timeout: 15000 });
   const code = (await pc.textContent('#code')).replace(/\D/g, '');
@@ -43,15 +44,38 @@ try {
   await h.waitForFunction(() => document.getElementById('v').videoWidth > 0, null, { timeout: 20000 });
   ok(true, 'helper sees the screen directly (WebRTC)');
   ok(await pc.isVisible('#bar'), 'red "screen shared" bar on the computer');
+  await h.waitForFunction(() => document.getElementById('pcn').textContent === 'Moh Laptop', null, { timeout: 10000 });
+  ok(true, 'viewer shows the computer\'s name');
+  await pc.waitForFunction(() => /Chrome/.test(document.getElementById('list').textContent), null, { timeout: 10000 });
+  ok(true, 'computer shows the helper\'s name and browser');
+  await h.waitForFunction(() => /\d+×\d+ · \d+ fps/.test(document.getElementById('stats').textContent), null, { timeout: 15000 });
+  ok(true, 'viewer shows resolution and fps: ' + await h.textContent('#stats'));
+  const enc = await pc.evaluate(() => { const p = [...peers.values()][0]; const s = p.pc.getSenders().find(x => x.track && x.track.kind === 'video'); const e = s.getParameters(); return { bps: e.encodings[0].maxBitrate, fps: e.encodings[0].maxFramerate, deg: e.degradationPreference, hint: s.track.contentHint }; });
+  ok(enc.bps >= 20e6 && enc.fps === 60 && enc.hint === 'detail', 'sender set to high bitrate, 60 fps, sharp: ' + JSON.stringify(enc));
+  await h.click('#q');
+  await pc.waitForFunction(() => { const p = [...peers.values()][0]; const s = p.pc.getSenders().find(x => x.track && x.track.kind === 'video'); return s.track.contentHint === 'motion'; }, null, { timeout: 5000 });
+  ok(true, 'helper switched to smooth (motion) quality');
+  await h.click('#q');
+  ok(await h.evaluate(() => dc && dc.readyState === 'open'), 'direct data channel open for input');
   ok((await pc.title()).startsWith('🔴'), 'tab title marks sharing');
 
   // ---- mouse and keyboard through the (fake) Windows helper
   await waitGot(m => m.t === 'hello', 'share page found the helper app');
   ok(true, 'share page connected to the helper app on 127.0.0.1');
+  // pointing (view only): arrow + name go to the helper app, the mouse is not moved
+  await h.click('#pt');
+  const vb = await h.locator('#v').boundingBox();
+  await h.mouse.move(vb.x + vb.width * 0.3, vb.y + vb.height * 0.3);
+  await h.mouse.move(vb.x + vb.width * 0.31, vb.y + vb.height * 0.31);
+  const pt = await waitGot(m => m.t === 'ptr' && !m.hide, 'pointer');
+  ok(pt.name === 'Tester' && /^#[0-9A-F]{6}$/.test(pt.color) && pt.x > 0.2 && pt.x < 0.4, 'pointing sends position, name and colour: ' + JSON.stringify(pt));
+  ok(await h.isVisible('#ptr') && (await h.textContent('#ptrName')) === 'Tester', 'viewer draws the named arrow');
+  await h.click('#pt');
   await pc.waitForSelector('[data-ctl]', { timeout: 10000 });
   ok(!got.some(m => m.k), 'no input before the owner allows control');
   await pc.click('[data-ctl]');
-  await waitGot(m => m.t === 'ctl' && m.on && m.name === 'Tester', 'helper app told who controls');
+  const co = await waitGot(m => m.t === 'ctl' && m.on && m.name === 'Tester', 'helper app told who controls');
+  ok(co.color === pt.color, 'same colour for the controller as for the pointer');
   ok(got.some(m => m.t === 'screen' && m.w > 0), 'helper app told the screen size');
   await h.waitForSelector('#badge', { state: 'visible', timeout: 10000 });
   ok(true, 'viewer shows "You are in control"');
