@@ -63,7 +63,8 @@ export default {
       if (!/^\d{9}$/.test(String(b.code || ''))) return json({ error: 'bad code' }, 400);
       const r = await stub(env, b.code).fetch('https://do/ice', { method: 'POST', body: JSON.stringify({ keyHash: await sha256(String(b.key || '')) }) });
       if (r.status !== 200) return json({ error: 'forbidden' }, 403);
-      return json({ iceServers: await iceServers(env) });
+      const iceList = await iceServers(env);
+      return json({ iceServers: iceList, turn: turnState });
     }
 
     if (p === '/v1/session' && req.method === 'POST') {
@@ -124,8 +125,11 @@ async function helperDownload() {
 }
 
 /** STUN always; TURN (Cloudflare Realtime) only when the owner created a TURN key and stored it as two secrets. */
+// TURN status for the e2e log: 'off' (no secrets), 'ok', or why it failed (never the key itself).
+let turnState = 'off';
 async function iceServers(env) {
   const list = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+  turnState = 'off';
   if (env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) {
     try {
       const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
@@ -136,8 +140,9 @@ async function iceServers(env) {
         const j = await r.json();
         const t = [].concat(j.iceServers || []).filter(x => x && x.username);
         list.push(...t);
-      }
-    } catch {}
+        turnState = t.length ? 'ok' : 'empty answer';
+      } else turnState = 'HTTP ' + r.status;
+    } catch (e) { turnState = 'error ' + String(e && e.message || e).slice(0, 80); }
   }
   return list;
 }

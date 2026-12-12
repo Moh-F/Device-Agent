@@ -16,7 +16,7 @@ const s = await (await fetch(base + '/v1/session', { method: 'POST' })).json();
 ok(/^\d{9}$/.test(s.code), 'session code');
 ok((await fetch(base + '/')).headers.get('content-type').includes('text/html'), 'helper page');
 { const ice = await (await fetch(base + '/v1/ice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: s.code, key: s.key }) })).json();
-  ok(Array.isArray(ice.iceServers) && ice.iceServers.length >= 1, 'ICE servers for the share page (TURN: ' + (ice.iceServers.some(x => [].concat(x.urls).some(u => /^turns?:/.test(u))) ? 'yes' : 'no') + ')');
+  ok(Array.isArray(ice.iceServers) && ice.iceServers.length >= 1, 'ICE servers for the share page (TURN: ' + (ice.iceServers.some(x => [].concat(x.urls).some(u => /^turns?:/.test(u))) ? 'yes' : 'no (' + ice.turn + ')') + ')');
   ok((await fetch(base + '/v1/ice', { method: 'POST', body: JSON.stringify({ code: s.code, key: 'wrong' }) })).status === 403, 'ICE servers need the session key'); }
 
 const bad = mk(`${wsBase}/v1/agent/${s.code}?key=wrong`);
