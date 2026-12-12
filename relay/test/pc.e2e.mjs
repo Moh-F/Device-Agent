@@ -5,7 +5,8 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] || 'http://localhost:8799';
 const ok = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('ok -', m); };
-const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'];
+const lna = '--ip-address-space-overrides=' + new URL(base).host.replace('localhost', '127.0.0.1') + '=public'; // local run: behave like the public relay
+const args = [...(/localhost|127\.0\.0\.1/.test(base) ? [lna] : []), '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'];
 const { WebSocketServer } = createRequire(import.meta.url)('ws');
 // fake Windows helper on 127.0.0.1:8767: accepts only the relay page's origin, records what it is told
 const got = [];
@@ -17,6 +18,8 @@ const waitGot = (pred, what) => new Promise((res, rej) => { const t0 = Date.now(
 const browser = await chromium.launch({ args });
 try {
   const pcCtx = await browser.newContext({ locale: 'en-US' });
+  // Chrome asks the owner before a public page may reach 127.0.0.1 ("local network access"); the owner says yes here
+  try { await pcCtx.grantPermissions(['local-network-access'], { origin: new URL(base).origin }); } catch (e) { console.log('(no local-network-access permission in this browser)'); }
   const pc = await pcCtx.newPage();
   pc.on('pageerror', e => console.log('pc page error:', e.message));
   await pc.goto(base + '/pc');
@@ -72,8 +75,11 @@ try {
   ok(!got.slice(n).some(m => m.k === 'move'), 'no input after control was stopped');
   // a page from another origin may not talk to the helper app
   const other = await pcCtx.newPage();
-  await other.goto(base.replace('localhost', '127.0.0.1') + '/health');
+  const http = createRequire(import.meta.url)('node:http');
+  const site = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end('<p>other site</p>'); }).listen(8768, '127.0.0.1');
+  await other.goto('http://127.0.0.1:8768/');
   await other.evaluate(() => new Promise(r => { const s = new WebSocket('ws://127.0.0.1:8767/ctl'); s.onopen = () => r(); s.onerror = () => r(); s.onclose = () => r(); }));
+  site.close();
   ok(refused >= 1, 'another web site is refused by the helper app');
   await other.close();
 
