@@ -47,6 +47,11 @@ namespace DeviceAgent.PcHelper
             Ok(Core.ScanCode("Nope") == 0 && Core.VirtualKey("AudioVolumeUp") == 0xAF, "unknown and media keys");
 
             Ok(Overlay.ParseColor("#F472B6") == Color.FromArgb(0xF4, 0x72, 0xB6) && Overlay.ParseColor("bad") == Color.FromArgb(0x22, 0xd3, 0xee), "pointer colours");
+            var dk = Unattended.Hex(Core.Pbkdf2("password", Encoding.ASCII.GetBytes("saltSALTsalt"), 4096));
+            Ok(dk == "1464da9384d286a9bc9b18c2631112e1a14a47669d3dee1a693e25c645038784", "PBKDF2-SHA256 vector (same as WebCrypto on the share page; .NET needs a salt of 8+ bytes)");
+            Ok(Core.SafeName("..\\..\\evil.exe") == "evil.exe" && Core.SafeName("a/b:c?.txt") == "b_c_.txt" && Core.SafeName("") == "file" && Core.SafeName(".hidden") == "file.hidden", "received file names are made safe");
+            var a = Unattended.Args("https://x/pc#u=1.2");
+            Ok(a.Contains("--use-fake-ui-for-media-stream") && a.Contains("--user-data-dir=") && a.Contains("LocalNetworkAccessChecks"), "hidden browser switches");
             Console.WriteLine(failed == 0 ? "ALL OK" : failed + " FAILED");
             return failed == 0 ? 0 : 1;
         }

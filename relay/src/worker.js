@@ -88,6 +88,8 @@ export default {
       } else {
         fwd.searchParams.set('hid', (url.searchParams.get('hid') || '').slice(0, 64));
         fwd.searchParams.set('name', (url.searchParams.get('name') || '').slice(0, 40));
+        // permanent-access password: passed to the sharing computer once (it checks a PBKDF2 hash), never stored here
+        if (url.searchParams.get('pw')) fwd.searchParams.set('pw', url.searchParams.get('pw').slice(0, 64));
       }
       fwd.searchParams.set('from', req.cf?.country || '');
       return stub(env, m[2]).fetch(new Request(fwd, req));
@@ -253,7 +255,7 @@ export class Session {
       }
       case 'deny': {
         const h = this.helpers().find(x => x.deserializeAttachment().id === m.id);
-        if (h) { try { h.send(JSON.stringify({ t: 'denied' })); h.close(4003, 'denied'); } catch {} }
+        if (h) { try { h.send(JSON.stringify(m.why === 'pw' ? { t: 'denied', why: 'pw' } : { t: 'denied' })); h.close(4003, 'denied'); } catch {} }
         break;
       }
       case 'revoke': {
@@ -297,10 +299,11 @@ export class Session {
     const [client, server] = Object.values(new WebSocketPair());
     const id = newChannel();
     const a = { id, hid: url.searchParams.get('hid') || '', name: url.searchParams.get('name') || '', from: url.searchParams.get('from') || '' };
+    const pw = url.searchParams.get('pw') || '';
     this.state.acceptWebSocket(server, ['help']);
-    server.serializeAttachment(a);
+    server.serializeAttachment(a); // the password is not kept in the attachment
     server.send(JSON.stringify({ t: 'wait' }));
-    if (!this.toAgent({ t: 'join', ...a })) server.send(JSON.stringify({ t: 'offline' }));
+    if (!this.toAgent(pw ? { t: 'join', ...a, pw } : { t: 'join', ...a })) server.send(JSON.stringify({ t: 'offline' }));
     return new Response(null, { status: 101, webSocket: client });
   }
 

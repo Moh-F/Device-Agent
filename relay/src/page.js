@@ -21,6 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 <h1 data-t="title"></h1><p data-t="intro"></p>
 <form id="f"><label for="code" data-t="code"></label><input id="code" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="123 456 789" required>
 <label for="name" data-t="name"></label><input id="name" maxlength="40" autocomplete="name">
+<label for="pw" data-t="pw"></label><input id="pw" type="password" maxlength="64" autocomplete="current-password">
 <button id="go" data-t="connect"></button></form><div id="st" aria-live="polite"></div>
 <p style="margin:22px 0 0;text-align:center"><a id="pc" href="/pc" style="color:var(--acc)" data-t="sharePc"></a></p>
 </main><script>
@@ -35,6 +36,8 @@ denied:['رفض صاحب الجهاز الطلب.','The device owner declined.',
 offline:['الجهاز غير متصل الآن. اطلب منه فتح «مساعدة عن بعد» من جديد.','The device is not connected. Ask them to open "Remote help" again.','Das Gerät ist nicht verbunden. Bitte „Fernhilfe“ dort erneut öffnen.'],
 bad:['الرمز غير صحيح أو انتهت صلاحيته.','Wrong or expired code.','Falscher oder abgelaufener Code.'],full:['الجهاز مشغول بطلبات أخرى.','The device is busy with other requests.','Das Gerät ist mit anderen Anfragen beschäftigt.'],
 invalid:['الرمز 9 أرقام.','The code has 9 digits.','Der Code hat 9 Ziffern.'],
+pw:['كلمة سر الوصول الدائم (فقط لكمبيوتر بوصول دائم)','Permanent access password (only for a computer with permanent access)','Passwort für Daueranzugriff (nur bei Computern mit Daueranzugriff)'],
+badpw:['كلمة السر غير صحيحة.','Wrong password.','Falsches Passwort.'],
 sharePc:['تحتاج مساعدة على هذا الكمبيوتر؟ شارك شاشتك','Need help on this computer? Share your screen','Hilfe an diesem Computer? Bildschirm teilen']};
 const t=k=>I[k][{ar:0,en:1,de:2}[lang]];
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -46,11 +49,11 @@ let ws;
 $('f').onsubmit=e=>{e.preventDefault();const code=$('code').value.replace(/\\D/g,'');if(code.length!==9){st('invalid','bad');return}
  const name=$('name').value.trim();try{localStorage.setItem('name',name)}catch(_){}
  if(ws)ws.close();$('go').disabled=true;st('connecting','',true);let answered=false;
- ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/v1/help/'+code+'?hid='+encodeURIComponent(hid)+'&name='+encodeURIComponent(name));
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/v1/help/'+code+'?hid='+encodeURIComponent(hid)+'&name='+encodeURIComponent(name)+($('pw').value?'&pw='+encodeURIComponent($('pw').value):''));
  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
   if(m.t==='wait')st('wait','',true);
   else if(m.t==='offline')st('offline','bad');
-  else if(m.t==='denied'){answered=true;st('denied','bad');$('go').disabled=false}
+  else if(m.t==='denied'){answered=true;st(m.why==='pw'?'badpw':'denied','bad');$('go').disabled=false}
   else if(m.t==='ok'){answered=true;st('ok','ok');location.href='/s/'+code+'/'+m.sid+'/'}};
  ws.onerror=()=>{};ws.onclose=ev=>{$('go').disabled=false;if(!answered&&ev.code!==1000)st(ev.code===1006&&!ws._open?'bad':'offline','bad')};
  ws.onopen=()=>ws._open=true};

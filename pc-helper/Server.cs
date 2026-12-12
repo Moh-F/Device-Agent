@@ -34,6 +34,13 @@ namespace DeviceAgent.PcHelper
         public event Action PointerGone;
         /// <summary>Clipboard access (Win32, see Clip.cs).</summary>
         public Func<string> ClipGet;
+        /// <summary>Permanent access settings for the hidden share page (null = off).</summary>
+        public Func<UnattendedConfig> UnattendedCfg;
+        public event Action UnattendedStopped, UnattendedExpired;
+        /// <summary>A file a controlling helper sent, saved in Downloads\Device Agent (path).</summary>
+        public event Action<string> FileSaved;
+        readonly Dictionary<string, Tuple<FileStream, string>> files = new Dictionary<string, Tuple<FileStream, string>>();
+        long fileBytes;
         public Action<string> ClipSet;
 
         public Server(string[] origins) { this.origins = origins; }
@@ -111,7 +118,17 @@ namespace DeviceAgent.PcHelper
             try { m = json.Deserialize<Dictionary<string, object>>(msg); } catch { return; }
             if (m == null) return;
             string t = m.TryGetValue("t", out var tv) ? tv as string : null;
-            if (t == "hello") { Send(new { t = "ready", v = Program.Version, paused = Paused }); return; }
+            if (t == "hello")
+            {
+                var u = UnattendedCfg?.Invoke();
+                bool wantsU = m.TryGetValue("unattended", out var uv) && uv is bool ub && ub && m.TryGetValue("code", out var cv) && u != null && u.Enabled && (cv as string) == u.Code;
+                if (wantsU) Send(new { t = "ready", v = Program.Version, paused = Paused, unattended = new { salt = u.Salt, hash = u.Hash, iter = u.Iter, control = u.Control } });
+                else Send(new { t = "ready", v = Program.Version, paused = Paused });
+                return;
+            }
+            if (t == "unattended-stopped") { UnattendedStopped?.Invoke(); return; }
+            if (t == "unattended-expired") { UnattendedExpired?.Invoke(); return; }
+            if (t == "filestart" || t == "filechunk" || t == "filedone") { if (Control && !Paused) OnFile(t, m); return; }
             if (t == "screen") { input.SetScreen(ToInt(m, "w"), ToInt(m, "h")); return; }
             if (t == "ctl")
             {
@@ -150,6 +167,35 @@ namespace DeviceAgent.PcHelper
         {
             var b = Encoding.UTF8.GetBytes(json.Serialize(o));
             lock (gate) { try { if (current != null) { var f = Core.Frame(1, b); current.GetStream().Write(f, 0, f.Length); } } catch { } }
+        }
+
+        void OnFile(string t, Dictionary<string, object> m)
+        {
+            string id = m.TryGetValue("id", out var iv) ? iv as string ?? "" : "";
+            try
+            {
+                if (t == "filestart")
+                {
+                    var dir = Unattended.Downloads();
+                    var name = Core.SafeName(m.TryGetValue("name", out var nv) ? nv as string : "file");
+                    var path = Path.Combine(dir, name);
+                    for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, Path.GetFileNameWithoutExtension(name) + " (" + i + ")" + Path.GetExtension(name));
+                    files[id] = Tuple.Create(new FileStream(path, FileMode.CreateNew, FileAccess.Write), path);
+                    fileBytes = 0;
+                }
+                else if (files.TryGetValue(id, out var f))
+                {
+                    if (t == "filechunk")
+                    {
+                        var b = Convert.FromBase64String(m.TryGetValue("d", out var dv) ? dv as string ?? "" : "");
+                        fileBytes += b.Length;
+                        if (fileBytes > 500L * 1024 * 1024) { f.Item1.Dispose(); File.Delete(f.Item2); files.Remove(id); return; }
+                        f.Item1.Write(b, 0, b.Length);
+                    }
+                    else { f.Item1.Dispose(); files.Remove(id); FileSaved?.Invoke(f.Item2); }
+                }
+            }
+            catch { if (files.TryGetValue(id, out var f2)) { try { f2.Item1.Dispose(); } catch { } files.Remove(id); } }
         }
 
         static double Dbl(Dictionary<string, object> m, string k) { try { return m.TryGetValue(k, out var v) ? Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) : 0; } catch { return 0; } }
