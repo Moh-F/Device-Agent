@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1
+- Fix: the live view showed only a small part of the screen (mostly with phones in portrait). The picture grew to its full pixel size inside the frame and the rest was cut off. Now the whole screen is always shown, and the frame takes the device's own shape (portrait for phones, wide for TVs), at most 80 % of the window high. Fullscreen fills the window.
+
 ## 0.11.0
 - "⛔ Stop all sharing" button on the agent's home screen (red, reachable with the TV remote) and "Stop sharing" in the agent's notification (works without opening the app). One press ends everything at once: live view and remote control (open connections are closed, screen capture is released), remote help over the internet (session ended, every helper link dies, "always available" off), signed-in browsers of the control page, and the Tailscale gateway port.
 - While stopped, the control server answers every request with "sharing stopped" (HTTP 423), at home, over Tailscale and through the relay; the browser shows a page that explains it. The state survives a restart. "Resume sharing" is only on the device and asks for the app PIN when one is set. Stopping needs no PIN.
