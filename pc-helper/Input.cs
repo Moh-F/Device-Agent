@@ -21,6 +21,9 @@ namespace DeviceAgent.PcHelper
             mon = Core.PickMonitor(all.Select(s => s.Bounds).ToList(), Array.FindIndex(all, s => s.Primary), w, h);
         }
 
+        /// <summary>Pixel of a normalized point on the shared monitor.</summary>
+        public Point Map(double x, double y) => Core.ToPixel(x, y, mon);
+
         public void Handle(IDictionary<string, object> e)
         {
             string k = Str(e, "k");

@@ -43,7 +43,13 @@ try {
   $c = [System.Windows.Forms.Cursor]::Position
   Ok ([Math]::Abs($c.X - $b.Left - 5) -le 1) "no movement before control is allowed ($c)"
 
-  Send $ws '{"t":"ctl","on":true,"name":"CI"}'
+  Send $ws '{"t":"ptr","x":0.9,"y":0.9,"name":"CI","color":"#F472B6"}'
+  Start-Sleep -Milliseconds 400
+  $c = [System.Windows.Forms.Cursor]::Position
+  Ok ([Math]::Abs($c.X - $b.Left - 5) -le 1) "pointing draws only, it never moves the mouse ($c)"
+  Send $ws '{"t":"ptr","hide":true,"x":0,"y":0}'
+
+  Send $ws '{"t":"ctl","on":true,"name":"CI","color":"#F472B6"}'
   Send $ws '{"k":"move","x":0.25,"y":0.75}'
   Start-Sleep -Milliseconds 400
   $c = [System.Windows.Forms.Cursor]::Position

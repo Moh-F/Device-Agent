@@ -75,6 +75,9 @@ namespace DeviceAgent.PcHelper
             icon.DoubleClick += (s, e) => { try { Process.Start(Core.DefaultOrigin + "/pc"); } catch { } };
             icon.Visible = true;
             server.Changed += () => ui.Post(_ => Refresh(), null);
+            var overlay = new Overlay();
+            server.Pointer += (p, name, color, arrow) => ui.Post(_ => overlay.ShowAt(p, name, color, arrow, arrow), null);
+            server.PointerGone += () => ui.Post(_ => overlay.HidePointer(), null);
             Refresh();
             if (!quiet) icon.ShowBalloonTip(5000, "Device Agent PC Helper", T.Get("ready"), ToolTipIcon.Info);
         }

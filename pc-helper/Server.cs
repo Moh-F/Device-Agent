@@ -2,6 +2,7 @@
 // Loopback WebSocket server (127.0.0.1:8767/ctl). Only the relay's share page may connect; one page at a time.
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -25,8 +26,12 @@ namespace DeviceAgent.PcHelper
         public bool Control { get; private set; }
         public string Controller { get; private set; } = "";
         public bool Connected { get; private set; }
+        public string ControllerColor { get; private set; } = "";
         /// <summary>Raised on the server thread whenever Connected/Control changes.</summary>
         public event Action Changed;
+        /// <summary>Helper pointer to draw (server thread): point, name, colour, true = draw the arrow (pointing) / false = name only (control).</summary>
+        public event Action<Point, string, string, bool> Pointer;
+        public event Action PointerGone;
 
         public Server(string[] origins) { this.origins = origins; }
 
@@ -92,7 +97,7 @@ namespace DeviceAgent.PcHelper
                 finally
                 {
                     lock (gate) { if (current == c) { current = null; Connected = false; } }
-                    if (!Connected) { input.Release(); Control = false; Changed?.Invoke(); }
+                    if (!Connected) { input.Release(); Control = false; PointerGone?.Invoke(); Changed?.Invoke(); }
                 }
             }
         }
@@ -110,13 +115,24 @@ namespace DeviceAgent.PcHelper
                 bool on = m.TryGetValue("on", out var o) && o is bool b && b;
                 if (!on) input.Release();
                 Control = on; Controller = m.TryGetValue("name", out var n) ? (n as string ?? "") : "";
+                ControllerColor = m.TryGetValue("color", out var cc) ? (cc as string ?? "") : "";
+                if (!on) PointerGone?.Invoke();
                 Changed?.Invoke();
+                return;
+            }
+            if (t == "ptr")
+            {
+                // pointing only draws on the screen, it never moves the mouse: allowed for any helper the owner let watch
+                if (Paused || Control) return;
+                if (m.TryGetValue("hide", out var hv) && hv is bool hb && hb) { PointerGone?.Invoke(); return; }
+                Pointer?.Invoke(input.Map(Dbl(m, "x"), Dbl(m, "y")), m.TryGetValue("name", out var pn) ? pn as string : "", m.TryGetValue("color", out var pc) ? pc as string : null, true);
                 return;
             }
             if (t == null && m.ContainsKey("k"))
             {
                 if (!Control || Paused) return; // the owner allowed control on the page and has not paused it in the tray
                 try { input.Handle(m); } catch { }
+                if (m.ContainsKey("x") && m.ContainsKey("y")) Pointer?.Invoke(input.Map(Dbl(m, "x"), Dbl(m, "y")), Controller, ControllerColor, false);
             }
         }
 
@@ -126,6 +142,7 @@ namespace DeviceAgent.PcHelper
             lock (gate) { try { if (current != null) { var f = Core.Frame(1, b); current.GetStream().Write(f, 0, f.Length); } } catch { } }
         }
 
+        static double Dbl(Dictionary<string, object> m, string k) { try { return m.TryGetValue(k, out var v) ? Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) : 0; } catch { return 0; } }
         static int ToInt(Dictionary<string, object> m, string k) { try { return m.TryGetValue(k, out var v) ? Convert.ToInt32(v) : 0; } catch { return 0; } }
 
         static string ReadHead(Stream s)
