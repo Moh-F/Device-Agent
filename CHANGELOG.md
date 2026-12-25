@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+- Hidden admin menu (Moh's idea; this is the first app with it). Seven quick presses on the version row in the settings only send a request. The owner allows it in the dashboard, and the app gets a signed permission that ends by itself: 30 days on the owner's devices, one hour on a customer's device and only after that person agreed on the screen. A badge is visible all that time and the customer can end it.
+- In the menu: details of the device, sending the cleaned log, feature switches for this device only, a preview of the developer message, and two expert settings that used to be in the normal settings (the trial option against the picture delay on Fire TV and the address of the help server). Values that were changed before stay in force.
+- No passwords or keys in the menu, no control of the device from outside, no licences.
+- Encrypted settings backup that stays after uninstalling: one file per day in Download/MohApps, opened with a 16-character code. Settings, Tools, Backup; the control page has the same for the owner. PIN, password, link and licence are not in it, and whatever opens the device to others is never switched on by a restore.
+- The app reports how an earlier run ended when the crash handler could not see it: a freeze, a crash in native code, a kill by the system (Android 11 and newer, only with the anonymous statistics on).
+
 ## 0.20.0
 - Updates install by themselves (Moh's choice): downloaded in the background and installed while the app is not open and nobody watches, controls or helps. The next start shows a small notice "Updated" with "What's new". The agent looks every 6 hours, so a device whose app is never opened stays current too. Android allows this from version 12 on, when "Install unknown apps" is allowed for the agent.
 - Everywhere else (Fire TV, Android 11 and older) a small notice at the bottom replaces the old dialog. It never takes the focus of the remote and goes away by itself.
