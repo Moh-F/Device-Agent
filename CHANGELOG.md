@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1
+- A crash at every start now reaches the dashboard: after a crash within 30 seconds of the start the waiting reports are sent at once at the next start, and from the second one in a row the start waits for that (at most 3.5 seconds). A single crash changes nothing (only with the anonymous statistics on)
+- Every error report carries the version it happened in, also when it is sent after an update
+- The build keeps a small names file in the private repository, so the dashboard shows real class and method names in the reports of this version and later ones
+
 ## 0.21.0
 - Hidden admin menu (Moh's idea; this is the first app with it). Seven quick presses on the version row in the settings only send a request. The owner allows it in the dashboard, and the app gets a signed permission that ends by itself: 30 days on the owner's devices, one hour on a customer's device and only after that person agreed on the screen. A badge is visible all that time and the customer can end it.
 - In the menu: details of the device, sending the cleaned log, feature switches for this device only, a preview of the developer message, and two expert settings that used to be in the normal settings (the trial option against the picture delay on Fire TV and the address of the help server). Values that were changed before stay in force.
