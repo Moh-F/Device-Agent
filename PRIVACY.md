@@ -1,7 +1,7 @@
 # Privacy / Datenschutz / الخصوصية
 
 **English** – Device Agent collects no personal data: no analytics, no ads, no tracking, no accounts.
-Network requests made by the baseline: `github.com` to check for updates and download them (a plain request without any identifier); optional anonymous usage statistics and error reports to the developer's own server (`apps-dashboard…workers.dev`, Cloudflare): a random installation id, app version, device type/model, Android version, language and number of errors at start and every 12 h, plus error reports (message, stack trace, last log lines, with e-mail addresses, tokens and IP addresses removed). The IP address is not stored. Switch off in Settings → System. Add every other endpoint your app uses here.
+Network requests made by the baseline: `github.com` to check for updates and download them (a plain request without any identifier); optional anonymous usage statistics and error reports to the developer's own server (`apps-dashboard…workers.dev`, Cloudflare): a random installation id, app version, device type/model, Android version, language and number of errors at start and every 12 h, plus error reports, also about a freeze or a sudden end of the previous run on Android 11+ (message, stack trace, last log lines, with e-mail addresses, tokens and IP addresses removed). The IP address is not stored. Switch off in Settings → System. Add every other endpoint your app uses here.
 Settings and the log stay on the device. The optional phone-control page runs only on your home network, is off by default and protected by a one-time token.
 Logs have e-mail addresses, tokens and IP addresses removed. Permissions: INTERNET, ACCESS_NETWORK_STATE, REQUEST_INSTALL_PACKAGES (to install updates you approve).
 
