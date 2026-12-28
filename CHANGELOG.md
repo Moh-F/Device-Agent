@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22.0
+- The video of FA IPTV (1.28.0 or newer) shows in the live view. On TV sticks it was black: the video is on a hardware layer of its own that a captured screen does not contain. The agent now tells FA IPTV on the same device when the screen is watched, and FA IPTV draws the video into its normal window during that time (`core/WatchLink.kt`). Only yes or no is sent, and only to that app. Protected films (Netflix and others) stay black, Android does not allow anything else
+
 ## 0.21.1
 - A crash at every start now reaches the dashboard: after a crash within 30 seconds of the start the waiting reports are sent at once at the next start, and from the second one in a row the start waits for that (at most 3.5 seconds). A single crash changes nothing (only with the anonymous statistics on)
 - Every error report carries the version it happened in, also when it is sent after an update
