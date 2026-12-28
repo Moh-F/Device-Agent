@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0
+- The live view has sound (Moh's wish): button "Sound" above the picture, off until it is pressed. It carries what other apps on the device play (`core/ScreenAudio.kt`), never the microphone. Needs Android 10 or newer; Fire OS 6 has no such way. Android asks once for the permission "record audio"; the one-time setup gives it too
+- Sound goes along at home, over Tailscale, through the relay and on the direct way, and into a recording that is started while it is on. Apps that forbid it (protected films) stay silent. The device itself keeps playing
+
 ## 0.22.0
 - The video of FA IPTV (1.28.0 or newer) shows in the live view. On TV sticks it was black: the video is on a hardware layer of its own that a captured screen does not contain. The agent now tells FA IPTV on the same device when the screen is watched, and FA IPTV draws the video into its normal window during that time (`core/WatchLink.kt`). Only yes or no is sent, and only to that app. Protected films (Netflix and others) stay black, Android does not allow anything else
 
